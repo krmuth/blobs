@@ -1,0 +1,10 @@
+; Godot project for the Blobs! remake.
+; Rules engine lives in rules/; run its tests headless with:
+;   godot --headless --path game --script res://rules/test_blobs_rules.gd
+
+config_version=5
+
+[application]
+
+config/name="Blobs!"
+config/features=PackedStringArray("4.7")

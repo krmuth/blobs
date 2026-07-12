@@ -17,3 +17,6 @@ venv/
 *.png
 !docs/**/*.png
 !assets/**/*.png
+
+# Godot editor/import cache
+.godot/
