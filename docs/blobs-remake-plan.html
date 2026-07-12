@@ -1,0 +1,382 @@
+<title>Blobs! — Remake Build Plan</title>
+<style>
+  :root{
+    --bg:#eef0f4; --panel:#ffffff; --panel-2:#f6f7fa; --ink:#191b22; --muted:#5b616e;
+    --line:#d5dae2; --accent:#2b5fb0; --accent-soft:#e6eefb; --accent-ink:#ffffff;
+    --blob-a:#df7a37; --blob-b:#2f9e9a; --crit:#c33a2b; --warn:#b0761a; --good:#2f8f5b;
+    --code-bg:#f1f3f7; --shadow:0 1px 2px rgba(20,28,45,.06),0 10px 30px rgba(20,28,45,.07);
+    --stripe:rgba(25,27,34,.55);
+  }
+  @media (prefers-color-scheme:dark){
+    :root{
+      --bg:#0f121a; --panel:#181c25; --panel-2:#1e232f; --ink:#e6e9ef; --muted:#98a1b1;
+      --line:#2a303c; --accent:#77a4ff; --accent-soft:#1a2740; --accent-ink:#0a0f1c;
+      --blob-a:#f0954a; --blob-b:#45c0bb; --crit:#ef6a58; --warn:#e0a63c; --good:#58b884;
+      --code-bg:#11151e; --shadow:0 1px 2px rgba(0,0,0,.3),0 12px 34px rgba(0,0,0,.4);
+      --stripe:rgba(230,233,239,.5);
+    }
+  }
+  :root[data-theme="light"]{
+    --bg:#eef0f4; --panel:#ffffff; --panel-2:#f6f7fa; --ink:#191b22; --muted:#5b616e;
+    --line:#d5dae2; --accent:#2b5fb0; --accent-soft:#e6eefb; --accent-ink:#ffffff;
+    --blob-a:#df7a37; --blob-b:#2f9e9a; --crit:#c33a2b; --warn:#b0761a; --good:#2f8f5b;
+    --code-bg:#f1f3f7; --stripe:rgba(25,27,34,.55);
+  }
+  :root[data-theme="dark"]{
+    --bg:#0f121a; --panel:#181c25; --panel-2:#1e232f; --ink:#e6e9ef; --muted:#98a1b1;
+    --line:#2a303c; --accent:#77a4ff; --accent-soft:#1a2740; --accent-ink:#0a0f1c;
+    --blob-a:#f0954a; --blob-b:#45c0bb; --crit:#ef6a58; --warn:#e0a63c; --good:#58b884;
+    --code-bg:#11151e; --stripe:rgba(230,233,239,.5);
+  }
+
+  *{box-sizing:border-box}
+  body{margin:0}
+  .page{
+    --sans:-apple-system,BlinkMacSystemFont,"Segoe UI",system-ui,Roboto,sans-serif;
+    --mono:"SF Mono",ui-monospace,"JetBrains Mono","Cascadia Code",Menlo,Consolas,monospace;
+    background:var(--bg); color:var(--ink); font-family:var(--sans);
+    line-height:1.6; -webkit-font-smoothing:antialiased; letter-spacing:-.005em;
+  }
+  .wrap{max-width:940px; margin:0 auto; padding:clamp(18px,4vw,48px) clamp(16px,4vw,32px) 80px}
+
+  /* ---------- Mac window hero ---------- */
+  .win{
+    background:var(--panel); border:1px solid var(--line); border-radius:9px;
+    box-shadow:var(--shadow); overflow:hidden; margin-bottom:40px;
+  }
+  .titlebar{
+    display:flex; align-items:center; gap:10px; padding:7px 12px;
+    border-bottom:1px solid var(--line);
+    background:
+      repeating-linear-gradient(var(--stripe) 0 1px, transparent 1px 3px) padding-box;
+    background-color:var(--panel-2);
+  }
+  .titlebar .box{
+    width:13px;height:13px;border:1.5px solid var(--stripe);border-radius:3px;
+    background:var(--panel); flex:0 0 auto;
+  }
+  .titlebar .tt{
+    flex:1; text-align:center; font-weight:700; font-size:13px; letter-spacing:.01em;
+    color:var(--ink); background:var(--panel); padding:0 10px; white-space:nowrap;
+    overflow:hidden; text-overflow:ellipsis;
+  }
+  .hero{padding:clamp(22px,4vw,40px)}
+  .eyebrow{
+    font-family:var(--mono); font-size:11.5px; letter-spacing:.12em; text-transform:uppercase;
+    color:var(--accent); margin:0 0 14px; font-weight:600;
+  }
+  h1{
+    font-size:clamp(30px,6vw,50px); line-height:1.02; letter-spacing:-.03em; font-weight:800;
+    margin:0 0 16px; text-wrap:balance;
+  }
+  .lede{font-size:clamp(15.5px,2.4vw,18px); color:var(--muted); max-width:64ch; margin:0}
+  .blobrow{display:flex; gap:7px; align-items:center; margin-top:22px; flex-wrap:wrap}
+  .blob{width:15px;height:15px;border-radius:50%}
+  .blob.a{background:var(--blob-a)} .blob.b{background:var(--blob-b)}
+  .blobrow span{font-family:var(--mono);font-size:12px;color:var(--muted)}
+
+  /* ---------- sections ---------- */
+  section{margin-top:52px}
+  .sec-head{display:flex; align-items:baseline; gap:14px; margin-bottom:20px;
+    border-bottom:1px solid var(--line); padding-bottom:12px}
+  .sec-head .n{font-family:var(--mono); font-size:13px; color:var(--accent); font-weight:600; flex:0 0 auto}
+  h2{font-size:clamp(21px,3.4vw,27px); letter-spacing:-.02em; font-weight:750; margin:0; text-wrap:balance}
+  h3{font-size:15px; letter-spacing:.01em; margin:26px 0 8px; font-weight:700}
+  p{margin:0 0 14px; max-width:70ch}
+  .muted{color:var(--muted)}
+  a{color:var(--accent)}
+  code,.mono{font-family:var(--mono); font-size:.88em}
+  :not(pre)>code{background:var(--code-bg); padding:1px 5px; border-radius:4px;
+    border:1px solid var(--line); color:var(--ink); white-space:nowrap}
+
+  /* readout panel */
+  .readout{
+    background:var(--code-bg); border:1px solid var(--line); border-radius:8px;
+    padding:16px 18px; font-family:var(--mono); font-size:12.5px; line-height:1.75;
+    overflow-x:auto; color:var(--ink);
+  }
+  .readout .k{color:var(--muted)}
+  .readout .v{color:var(--accent); font-weight:600}
+
+  /* rules grid + board */
+  .cols{display:grid; grid-template-columns:1fr; gap:26px; align-items:start}
+  @media(min-width:720px){.cols{grid-template-columns:1.35fr .9fr}}
+  dl.spec{margin:0; display:grid; gap:14px}
+  dl.spec div{border-left:2px solid var(--accent); padding:2px 0 2px 14px}
+  dl.spec dt{font-weight:700; font-size:14.5px; margin-bottom:2px}
+  dl.spec dd{margin:0; color:var(--muted); font-size:14px}
+  dl.spec dd .src{font-family:var(--mono); font-size:11.5px; color:var(--accent)}
+
+  .board-card{background:var(--panel-2); border:1px solid var(--line); border-radius:10px; padding:18px}
+  .board{display:grid; grid-template-columns:repeat(8,1fr); gap:5px; aspect-ratio:1; margin:0 auto; max-width:260px}
+  .board i{border-radius:50%; background:var(--panel); border:1px solid var(--line); display:block}
+  .board i.a{background:var(--blob-a); border-color:transparent}
+  .board i.b{background:var(--blob-b); border-color:transparent}
+  .board-cap{font-family:var(--mono); font-size:11.5px; color:var(--muted); text-align:center; margin:14px 0 0}
+
+  /* bug cards */
+  .bugs{display:grid; gap:12px}
+  .bug{
+    background:var(--panel); border:1px solid var(--line); border-radius:9px;
+    padding:16px 18px 16px 20px; position:relative; overflow:hidden;
+  }
+  .bug::before{content:""; position:absolute; left:0; top:0; bottom:0; width:4px; background:var(--sev)}
+  .bug.crit{--sev:var(--crit)} .bug.warn{--sev:var(--warn)} .bug.minor{--sev:var(--muted)}
+  .bug .top{display:flex; align-items:center; gap:10px; flex-wrap:wrap; margin-bottom:7px}
+  .chip{font-family:var(--mono); font-size:10.5px; letter-spacing:.08em; text-transform:uppercase;
+    font-weight:700; padding:2px 8px; border-radius:999px; color:#fff; background:var(--sev)}
+  .bug.minor .chip{color:var(--panel)}
+  .bug .name{font-weight:700; font-size:15px}
+  .bug .src{font-family:var(--mono); font-size:11px; color:var(--muted); margin-left:auto}
+  .bug p{margin:0; font-size:13.5px; color:var(--muted)}
+  .bug .fix{color:var(--ink)} .bug .fix b{color:var(--good)}
+
+  /* roadmap */
+  .road{display:grid; gap:14px; counter-reset:ph}
+  .phase{display:grid; grid-template-columns:auto 1fr; gap:16px; align-items:start;
+    background:var(--panel); border:1px solid var(--line); border-radius:9px; padding:16px 18px}
+  .phase .num{
+    font-family:var(--mono); font-weight:700; font-size:14px; color:var(--accent-ink);
+    background:var(--accent); width:30px; height:30px; border-radius:7px;
+    display:grid; place-items:center; flex:0 0 auto;
+  }
+  .phase h3{margin:2px 0 4px; font-size:15.5px}
+  .phase p{margin:0; font-size:13.5px; color:var(--muted)}
+  .phase .out{font-family:var(--mono); font-size:11px; color:var(--accent); margin-top:6px; display:block}
+
+  ul.tight{margin:0 0 14px; padding-left:20px} ul.tight li{margin:5px 0; color:var(--muted); max-width:68ch}
+  ul.tight li b{color:var(--ink)}
+  .two{display:grid; grid-template-columns:1fr; gap:22px}
+  @media(min-width:720px){.two{grid-template-columns:1fr 1fr}}
+  .callout{background:var(--accent-soft); border:1px solid color-mix(in srgb,var(--accent) 30%,transparent);
+    border-radius:9px; padding:16px 18px; font-size:14px}
+  .callout b{color:var(--ink)}
+  footer{margin-top:60px; padding-top:22px; border-top:1px solid var(--line); color:var(--muted); font-size:13px}
+  @media (prefers-reduced-motion:reduce){*{scroll-behavior:auto}}
+</style>
+
+<div class="page">
+<div class="wrap">
+
+  <div class="win" role="img" aria-label="Classic Macintosh window titled Blobs remake plan">
+    <div class="titlebar">
+      <span class="box" aria-hidden="true"></span>
+      <span class="tt">Blobs! — Remake Plan</span>
+      <span class="box" aria-hidden="true"></span>
+    </div>
+    <div class="hero">
+      <p class="eyebrow">System 7.5 binary → modern mobile game</p>
+      <h1>Rebuilding Blobs! from a 1994 Macintosh binary</h1>
+      <p class="lede">A build plan that takes the rules recovered straight from Corey Maley's compiled
+      68K Pascal, keeps the original pixel blobs, designs out the bugs found in the beta, and ships it
+      as a native iOS + Android game.</p>
+      <div class="blobrow">
+        <span class="blob a" aria-hidden="true"></span><span class="blob b" aria-hidden="true"></span>
+        <span>Two players · 8×8 board · clone &amp; jump · flip the eight</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- 1 -->
+  <section>
+    <div class="sec-head"><span class="n">01</span><h2>What the binary already gave us</h2></div>
+    <p>The remake doesn't start from a blank page. The app was compiled by <b>Metrowerks CodeWarrior
+    Pascal</b> into a single 9,496-byte 68000 <code>CODE</code> segment with its debug symbol table left
+    intact — so all 38 procedures, the memory layout, and every art resource are recovered and named.</p>
+    <div class="readout" aria-label="Recovered memory map and asset inventory">
+      <div><span class="k">board&nbsp;&nbsp;&nbsp;&nbsp;</span> <span class="v">array[1..8,1..8] of byte</span>  @ A5 <span class="v">-0x98</span>   ; 0=empty 1=player1 2=player2</div>
+      <div><span class="k">counts&nbsp;&nbsp;&nbsp;</span> p1 @ <span class="v">-0x9e</span>   p2 @ <span class="v">-0x9c</span>   ; kept by COUNTBLOBS</div>
+      <div><span class="k">turn&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</span> currentPlayer @ <span class="v">-0x9a</span>  ; toggled by ALTERNATE</div>
+      <div><span class="k">art&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</span> <span class="v">62</span> cicn sprites · <span class="v">6</span> PICT · <span class="v">1</span> crsr · icon family · BLOB credit str</div>
+      <div><span class="k">ui&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</span> DLOG 1000 = 8×8 board dialog · DITL/MENU/WIND chrome</div>
+    </div>
+  </section>
+
+  <!-- 2 -->
+  <section>
+    <div class="sec-head"><span class="n">02</span><h2>The rules, as the machine actually plays them</h2></div>
+    <p>This is the authoritative spec — read from the instructions, not the README. It becomes the
+    engine-agnostic core module. Each rule cites the routine it came from.</p>
+    <div class="cols">
+      <dl class="spec">
+        <div><dt>Board &amp; start</dt><dd>8×8 grid. Fixed four-corner opening: P1 at (1,1) &amp; (8,8), P2 at (1,8) &amp; (8,1). <span class="src">PUTBLOBSONBOARD</span></dd></div>
+        <div><dt>Pick your own</dt><dd>The first tap must land on a blob of the side to move; other taps are rejected. <span class="src">PLAYGAME @0x10f8</span></dd></div>
+        <div><dt>Distance</dt><dd>Chebyshev — <code>max(|Δrow|,|Δcol|)</code>. <span class="src">THEDISTANCEBETWEENCOORDS</span></dd></div>
+        <div><dt>Clone vs jump</dt><dd>Distance 1 → clone (source stays). Distance 2 → jump (source cleared). <span class="src">PLAYGAME @0x1162</span></dd></div>
+        <div><dt>Capture</dt><dd>On landing, every occupied square in the 3×3 around it flips to the mover's colour; edges are clamped — <b>no wraparound</b>. <span class="src">SWITCHBLOBS · CHECKTHISROW</span></dd></div>
+        <div><dt>Win</dt><dd>Game ends when the board fills (64) or a side hits 0 blobs; most blobs wins. <span class="src">GAMEOVER · COUNTBLOBS</span></dd></div>
+      </dl>
+      <div class="board-card">
+        <div class="board" role="img" aria-label="Opening position: player one in top-left and bottom-right corners, player two in the other two corners">
+          <i class="a"></i><i></i><i></i><i></i><i></i><i></i><i></i><i class="b"></i>
+          <i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i>
+          <i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i>
+          <i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i>
+          <i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i>
+          <i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i>
+          <i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i>
+          <i class="b"></i><i></i><i></i><i></i><i></i><i></i><i></i><i class="a"></i>
+        </div>
+        <p class="board-cap">The recovered opening — four corners</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- 3 -->
+  <section>
+    <div class="sec-head"><span class="n">03</span><h2>Bugs to design out</h2></div>
+    <p>Everything below was confirmed in the disassembly. The remake fixes each one by construction — the
+    logic core is rewritten cleanly, and a phone screen makes the layout problems moot.</p>
+    <div class="bugs">
+      <div class="bug crit">
+        <div class="top"><span class="chip">Critical</span><span class="name">AI hangs with no legal move</span><span class="src">DOCOMPUTERMOVE @0x18fa</span></div>
+        <p>The computer's fallback is rejection sampling with no termination guard. If it has blobs but no
+        move (a boxed-in endgame, game not yet over), the loop spins forever and the whole app freezes.</p>
+        <p class="fix"><b>Fix →</b> Enumerate legal moves explicitly. None? The side passes. A hang becomes impossible.</p>
+      </div>
+      <div class="bug warn">
+        <div class="top"><span class="chip">Major</span><span class="name">"Best move scores 0" mistaken for "no move"</span><span class="src">@0x18f2 · sentinel 0</span></div>
+        <p>Best-score initialises to 0 and the "did I find one?" test is just <code>tst.w</code> — so a real
+        move that captures nothing gets thrown away and a random move is played instead.</p>
+        <p class="fix"><b>Fix →</b> Separate a found-flag from the score, inside a proper search (below).</p>
+      </div>
+      <div class="bug warn">
+        <div class="top"><span class="chip">Major</span><span class="name">No pass / stalemate rule</span><span class="src">no such routine</span></div>
+        <p><code>GAMEOVER</code> ends only on elimination or a full board — never on "has blobs, can't move."
+        For a human that's a soft-lock; there's no pass logic anywhere.</p>
+        <p class="fix"><b>Fix →</b> Standard Ataxx pass; if neither side can move, award remaining squares and end.</p>
+      </div>
+      <div class="bug minor">
+        <div class="top"><span class="chip">Minor</span><span class="name">A tie shows no winner</span><span class="src">SHOWWINNER · both ble</span></div>
+        <p>Both winner branches skip on "≤", so an equal score (a very possible 32–32 on an even board)
+        displays nothing.</p>
+        <p class="fix"><b>Fix →</b> Explicit tie state and screen.</p>
+      </div>
+      <div class="bug minor">
+        <div class="top"><span class="chip">Minor</span><span class="name">Quit dialog defaults to "Quit"</span><span class="src">DITL 3000 · item 1</span></div>
+        <p>The destructive button is item 1, so Return/Enter quits mid-game. (The New Game dialog correctly
+        defaults to the safe choice — this one's backwards.)</p>
+        <p class="fix"><b>Fix →</b> Confirm sheets default to Cancel; destructive actions never the default.</p>
+      </div>
+      <div class="bug crit">
+        <div class="top"><span class="chip">Layout</span><span class="name">Board too big for its own target screens</span><span class="src">DLOG 1000 → 518×465</span></div>
+        <p>The board window overflows a 512×384 colour Mac — bottom rows off-screen — and the window can't
+        be dragged. Built and tested on a 13″ monitor.</p>
+        <p class="fix"><b>Fix →</b> Fully responsive layout that fits any phone or tablet. Designed out.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- 4 -->
+  <section>
+    <div class="sec-head"><span class="n">04</span><h2>Asset pipeline — reusing the period art</h2></div>
+    <p>The author has granted permission, so the plan is <b>faithful reuse</b>: keep Corey's actual pixels
+    and lean into the chunky System 7 look rather than redrawing.</p>
+    <div class="two">
+      <div>
+        <h3>Extraction</h3>
+        <ul class="tight">
+          <li><b>Decoder path.</b> A small <code>cicn</code> decoder (PixMap + colour table + mask) dumps all
+          62 sprites to transparent PNGs, plus the <code>crsr</code> pointer and icon family.</li>
+          <li><b>Emulator path.</b> Boot the app in Mini vMac / Basilisk II under System 7 and screen-capture
+          natively — pixel-perfect, and the reliable route for the 6 QuickDraw <code>PICT</code> backgrounds.</li>
+          <li><b>Output.</b> One packed sprite sheet + JSON metadata (colour, frame index) the engine imports.</li>
+        </ul>
+      </div>
+      <div>
+        <h3>Presentation</h3>
+        <ul class="tight">
+          <li><b>Integer upscaling</b> (2×/3×/4×) with nearest-neighbour so pixels stay crisp on Retina/AMOLED.</li>
+          <li><b>Keep the originals</b> — splash, the blob spread animation frames, even the "Cool!" button copy
+          and an About screen crediting the 1994 release.</li>
+          <li><b>Optional later:</b> an HD vector redraw using the extracted sprites as reference, as a
+          toggleable skin.</li>
+        </ul>
+      </div>
+    </div>
+    <div class="callout"><b>Confirm on extraction:</b> exact sprite dimensions and how many of the 62 <code>cicn</code>s
+    are animation frames per colour — that sets the blob-spread animation and the atlas layout.</div>
+  </section>
+
+  <!-- 5 -->
+  <section>
+    <div class="sec-head"><span class="n">05</span><h2>Tech &amp; architecture</h2></div>
+    <div class="two">
+      <div>
+        <h3>Engine</h3>
+        <p><b>Godot 4</b> — free, first-class 2D with native pixel-perfect scaling, one codebase exporting to
+        iOS and Android. (Flutter is the alternative if you want it to feel like a slick native app rather than
+        a game.)</p>
+      </div>
+      <div>
+        <h3>The discipline the original lacked</h3>
+        <p>Blobs! tangled its rules into QuickDraw calls. The remake keeps a <b>pure <code>BlobsRules</code>
+        module</b> — deterministic, rendering-free, unit-tested against the recovered cases (corner start,
+        clone/jump, edge-clamped capture) — with all presentation layered on top.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- 6 -->
+  <section>
+    <div class="sec-head"><span class="n">06</span><h2>A real opponent</h2></div>
+    <p>The random AI is replaced with <b>negamax + alpha–beta</b>. Ataxx has a small branching factor, so
+    4–6 ply runs instantly on a phone. Evaluation = material difference + mobility + edge/corner weighting +
+    frontier. Difficulty tiers scale search depth and add controlled randomness — and because moves are
+    enumerated, the no-move hang and the sentinel bug simply can't occur.</p>
+  </section>
+
+  <!-- 7 -->
+  <section>
+    <div class="sec-head"><span class="n">07</span><h2>What makes it a 2026 game</h2></div>
+    <div class="two">
+      <div>
+        <h3>Feel</h3>
+        <ul class="tight">
+          <li>Tap your blob → legal <b>clone</b> and <b>jump</b> targets highlight in the two blob colours → tap to move.</li>
+          <li>Animated spread and capture; <b>haptics</b> on every flip.</li>
+          <li>Audio is entirely new — the original shipped with <b>zero sound resources</b>.</li>
+        </ul>
+      </div>
+      <div>
+        <h3>Modes &amp; care</h3>
+        <ul class="tight">
+          <li>Pass-and-play and online multiplayer; undo; optional hints.</li>
+          <li>Board-size variants (incl. classic 7×7 Ataxx); colour-blind-safe palettes; accessibility pass.</li>
+          <li>An About screen that credits Corey Maley &amp; Vivid Software, 1994.</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <!-- 8 -->
+  <section>
+    <div class="sec-head"><span class="n">08</span><h2>Roadmap</h2></div>
+    <div class="road">
+      <div class="phase"><span class="num">1</span><div><h3>Extract &amp; verify the art</h3><p>Run the decoder for sprites; emulator-capture the PICT backgrounds. Produce the atlas + metadata.</p><span class="out">→ sprite sheet, confirmed dimensions</span></div></div>
+      <div class="phase"><span class="num">2</span><div><h3>Rules core + tests</h3><p>Port <code>BlobsRules</code> from the recovered spec. Bake in the fixes: pass rule, tie state, clean move enumeration.</p><span class="out">→ deterministic, unit-tested engine</span></div></div>
+      <div class="phase"><span class="num">3</span><div><h3>Playable hot-seat prototype</h3><p>Wire the core to a Godot scene with the period sprites and a responsive board that fits any device.</p><span class="out">→ two-player game on a phone</span></div></div>
+      <div class="phase"><span class="num">4</span><div><h3>AI &amp; difficulty</h3><p>Negamax + alpha–beta with the evaluation above; Easy → Hard tiers.</p><span class="out">→ single-player, no hangs</span></div></div>
+      <div class="phase"><span class="num">5</span><div><h3>Juice</h3><p>Spread/capture animation, sound, haptics, and the win / tie / new-game screens done right.</p><span class="out">→ it feels alive</span></div></div>
+      <div class="phase"><span class="num">6</span><div><h3>Modes &amp; polish</h3><p>Online + pass-and-play, undo, variants, settings, accessibility, device testing across small phones and tablets.</p><span class="out">→ store-ready build</span></div></div>
+    </div>
+  </section>
+
+  <!-- 9 -->
+  <section>
+    <div class="sec-head"><span class="n">09</span><h2>Open questions &amp; risks</h2></div>
+    <ul class="tight">
+      <li><b>PICT decoding</b> may need the emulator route (QuickDraw opcodes) rather than a clean decoder.</li>
+      <li><b>Sprite frame count</b> is unknown until extraction — drives the animation and atlas.</li>
+      <li><b>The <code>GETRANDOMBLOBS</code> mystery.</b> A random-pair feature the fixed-corner start doesn't use — the original <code>.p</code> source (already requested from the author) would resolve it and confirm every rule quirk.</li>
+      <li><b>AI "feel."</b> Decide whether to match the original's weak play or simply make a good opponent (recommended).</li>
+    </ul>
+  </section>
+
+  <footer>
+    Prepared from the extracted <span class="mono">Blobs.sit</span> · rules and addresses read from the 68000
+    <span class="mono">CODE</span> resource · art © 1994 Corey Maley / Vivid Software, reused with permission.
+  </footer>
+
+</div>
+</div>
