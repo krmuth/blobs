@@ -108,6 +108,40 @@ def decode_cicn(d):
             # else stays 0,0,0,0 (transparent)
     return {"w": pm_w, "h": pm_h, "depth": depth, "rgba": bytes(rgba)}
 
+def strip_border_bg(w, h, rgba, thresh=240):
+    """Make the sprite's background transparent by flood-filling near-white
+    OPAQUE pixels inward from the border. The original 32x32 blob tiles have an
+    opaque white square behind them (they sat in the app's white board cells);
+    this lifts that box while preserving the blob's *enclosed* white eyes, which
+    the border flood never reaches. A no-op on already-transparent sprites."""
+    from collections import deque
+
+    def is_bg(i):
+        return rgba[i + 3] != 0 and rgba[i] >= thresh and rgba[i + 1] >= thresh and rgba[i + 2] >= thresh
+
+    seen = bytearray(w * h)
+    q = deque()
+    for x in range(w):
+        q.append((x, 0)); q.append((x, h - 1))
+    for y in range(h):
+        q.append((0, y)); q.append((w - 1, y))
+    while q:
+        x, y = q.popleft()
+        if x < 0 or x >= w or y < 0 or y >= h:
+            continue
+        cell = y * w + x
+        if seen[cell]:
+            continue
+        seen[cell] = 1
+        i = cell * 4
+        if not is_bg(i):
+            continue
+        rgba[i + 3] = 0                      # background -> transparent
+        q.append((x + 1, y)); q.append((x - 1, y))
+        q.append((x, y + 1)); q.append((x, y - 1))
+    return rgba
+
+
 # ---------- PNG output ----------
 
 def write_png(path, w, h, rgba):
@@ -174,7 +208,7 @@ def main():
     root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
     rsrc = sys.argv[1] if len(sys.argv) > 1 else os.path.join(
         root, "extracted", "Blobs!", "Blobs!", "..namedfork", "rsrc")
-    outdir = os.path.join(root, "assets", "sprites")
+    outdir = os.path.join(root, "game", "assets", "sprites")
     os.makedirs(outdir, exist_ok=True)
 
     res = parse_resource_fork(rsrc)
@@ -189,6 +223,7 @@ def main():
         except Exception as e:                           # noqa: keep going
             print(f"  cicn {rid}: DECODE FAILED ({e})")
             continue
+        spr["rgba"] = bytes(strip_border_bg(spr["w"], spr["h"], bytearray(spr["rgba"])))
         write_png(os.path.join(outdir, f"cicn_{rid}.png"),
                   spr["w"], spr["h"], spr["rgba"])
         cols, opaque = top_colors(spr)
