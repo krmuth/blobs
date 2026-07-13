@@ -23,10 +23,19 @@ var _jiggle_t := 0.0
 func _ready() -> void:
 	texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST   # crisp pixel art
 	resized.connect(queue_redraw)
-	if DisplayServer.get_name() != "headless":            # no textures needed headless
-		for i in range(3):
-			_tex_p1_frames.append(_load_tex("res://assets/sprites/cicn_%d.png" % (200 + i)))
-			_tex_p2_frames.append(_load_tex("res://assets/sprites/cicn_%d.png" % (300 + i)))
+	reload_colors()
+
+# (Re)loads each player's 3 jiggle frames from the controller's current
+# colour choice. Called on startup and again whenever main.gd restarts the
+# game, since colours are randomized per game (BoardController._randomize_colors()).
+func reload_colors() -> void:
+	if DisplayServer.get_name() == "headless" or controller == null:  # no textures needed headless
+		return
+	_tex_p1_frames.clear()
+	_tex_p2_frames.clear()
+	for i in range(3):
+		_tex_p1_frames.append(_load_tex("res://assets/sprites/cicn_%d.png" % (controller.p1_color_base + i)))
+		_tex_p2_frames.append(_load_tex("res://assets/sprites/cicn_%d.png" % (controller.p2_color_base + i)))
 
 func _process(delta: float) -> void:
 	if controller != null and controller.selected != null:
@@ -64,10 +73,6 @@ func _draw() -> void:
 			var key := Vector2i(r, c)
 			if controller.selected != null and controller.selected == key:
 				draw_rect(rect.grow(-2.0), Color(1, 0.85, 0.2), false, 3.0)
-			elif controller.targets.has(key):
-				var clone: bool = controller.targets[key] == "clone"
-				var col := Color(0.25, 0.78, 0.4, 0.5) if clone else Color(0.35, 0.6, 1.0, 0.5)
-				draw_rect(rect.grow(-cell * 0.30), col, true)
 			var v: int = controller.cell(r, c)
 			if v != 0:
 				var frames := _tex_p1_frames if v == 1 else _tex_p2_frames

@@ -61,6 +61,46 @@ func test_ai_turn() -> void:
 	check(ctl.current() == 2, "turn passed to P2 after the AI's move")
 	check(ctl.selected == null, "AI move leaves no dangling selection")
 
+func test_ai_select_then_commit() -> void:
+	var ctl := BoardController.new()
+	var ai := BlobsAI.new(1, -1, 1)
+	check(ctl.ai_select(ai), "ai_select stages a move")
+	check(ctl.selected != null, "ai_select visibly selects the source cell")
+	check(ctl.cell(ctl.selected.x, ctl.selected.y) == 1, "selected cell is a P1 blob (not yet moved)")
+	check(ctl.current() == 1, "current player unchanged until commit")
+	check(ctl.counts() == [2, 2], "board unchanged until commit")
+	check(ctl.ai_commit_move() == "move", "ai_commit_move applies the staged move")
+	check(ctl.selected == null, "selection cleared after commit")
+	check(ctl.current() == 2, "turn passed to P2 after commit")
+	check(ctl.counts()[0] == 3, "board actually changed after commit")
+
+func test_colors_randomized_and_distinct() -> void:
+	var saw_non_default := false
+	for i in range(20):
+		var ctl := BoardController.new()
+		check(ctl.p1_color_base != ctl.p2_color_base, "P1/P2 colours are always distinct")
+		check(BoardController.COLOR_BASES.has(ctl.p1_color_base), "P1 colour is one of the 8 bases")
+		check(BoardController.COLOR_BASES.has(ctl.p2_color_base), "P2 colour is one of the 8 bases")
+		if ctl.p1_color_base != 200 or ctl.p2_color_base != 300:
+			saw_non_default = true
+	check(saw_non_default, "colours actually vary across games, not stuck on green/blue (20 tries)")
+
+	var ctl := BoardController.new()
+	var before := [ctl.p1_color_base, ctl.p2_color_base]
+	var saw_change := false
+	for i in range(20):
+		ctl.restart()
+		if ctl.p1_color_base != before[0] or ctl.p2_color_base != before[1]:
+			saw_change = true
+			break
+	check(saw_change, "restart() re-randomizes colours (20 tries)")
+
+func test_colors_avoid_low_contrast_pairs() -> void:
+	for i in range(200):
+		var ctl := BoardController.new()
+		var key := "%d-%d" % [ctl.p1_color_base, ctl.p2_color_base]
+		check(not BoardController.LOW_CONTRAST_PAIRS.has(key), "never pairs a low-contrast combo (got %s, try %d)" % [key, i])
+
 func _initialize() -> void:
 	print("Running board controller tests (headless)\n")
 	test_select_shows_targets()
@@ -69,5 +109,8 @@ func _initialize() -> void:
 	test_reselect_and_deselect()
 	test_restart()
 	test_ai_turn()
+	test_ai_select_then_commit()
+	test_colors_randomized_and_distinct()
+	test_colors_avoid_low_contrast_pairs()
 	print("\n%d checks passed, %d failed" % [_passed, _failed])
 	quit(1 if _failed > 0 else 0)

@@ -11,6 +11,10 @@ const BlobsAI := preload("res://ai/blobs_ai.gd")
 # plays which side can come later — this prototype is about the AI working.
 const AI_PLAYER := 2
 
+# How long the AI's chosen blob sits selected (and jiggling) before the move
+# actually applies -- long enough to see a few jiggle cycles at JIGGLE_FPS.
+const AI_SELECT_PAUSE := 0.5
+
 # Confirmed against the disassembly (SHOWWINNER, see CLAUDE.md): the recovered
 # cicn 3001-3018 sequence is a real animation the original played once in the
 # win dialog after the OK click (a GetCIcon/PlotCIcon/DisposeCIcon loop
@@ -147,6 +151,7 @@ func _on_tapped(r: int, c: int) -> void:
 
 func _on_restart() -> void:
 	controller.restart()
+	view.reload_colors()
 	_celebrating = false
 	_was_over = false
 	celebration.visible = false
@@ -174,12 +179,21 @@ func _maybe_start_ai_turn() -> void:
 		ai_thinking = thinking_next
 		_refresh()
 	if thinking_next:
-		get_tree().create_timer(0.15).timeout.connect(_do_ai_move)
+		get_tree().create_timer(0.15).timeout.connect(_start_ai_move)
 
-func _do_ai_move() -> void:
+# Computes the AI's move and selects its source cell (the board then jiggles
+# it, same as a human selection) before a further pause, so the blob it's
+# about to move visibly reacts first instead of just teleporting/flipping.
+func _start_ai_move() -> void:
 	if ai == null or controller.is_over() or controller.current() != AI_PLAYER:
 		return
-	controller.ai_turn(ai)
+	if not controller.ai_select(ai):
+		return
+	view.queue_redraw()
+	get_tree().create_timer(AI_SELECT_PAUSE).timeout.connect(_commit_ai_move)
+
+func _commit_ai_move() -> void:
+	controller.ai_commit_move()
 	view.queue_redraw()
 	_refresh()
 	_maybe_start_ai_turn()  # the pass rule can hand the AI a second move in a row

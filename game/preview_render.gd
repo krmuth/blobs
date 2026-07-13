@@ -17,11 +17,6 @@ func _load(path: String) -> Image:
 	im.convert(Image.FORMAT_RGBA8)
 	return im
 
-func _overlay(dst: Image, rect: Rect2i, col: Color) -> void:
-	var tile := Image.create(rect.size.x, rect.size.y, false, Image.FORMAT_RGBA8)
-	tile.fill(col)
-	dst.blend_rect(tile, Rect2i(0, 0, rect.size.x, rect.size.y), rect.position)
-
 func _frame(dst: Image, x: int, y: int, s: int, col: Color, t: int) -> void:
 	dst.fill_rect(Rect2i(x, y, s, t), col)
 	dst.fill_rect(Rect2i(x, y + s - t, s, t), col)
@@ -47,11 +42,6 @@ func render(ctl: BoardController) -> Image:
 			var key := Vector2i(r, c)
 			if ctl.selected != null and ctl.selected == key:
 				_frame(img, x, y, CELL, Color(1, 0.85, 0.2), 4)
-			elif ctl.targets.has(key):
-				var clone: bool = ctl.targets[key] == "clone"
-				var inset := int(CELL * 0.30)
-				var col := Color(0.25, 0.78, 0.4, 0.55) if clone else Color(0.35, 0.6, 1.0, 0.55)
-				_overlay(img, Rect2i(x + inset, y + inset, CELL - 2 * inset, CELL - 2 * inset), col)
 			var v: int = ctl.game.get_cell(r, c)
 			if v != 0:
 				img.blend_rect(p1 if v == 1 else p2, Rect2i(0, 0, bsize, bsize), Vector2i(x + pad, y + pad))
@@ -81,7 +71,8 @@ func _initialize() -> void:
 	var a := BoardController.new()
 	_save(render(a), "1_opening")
 
-	# 2) a selected P1 corner blob with its clone (green) / jump (blue) targets lit
+	# 2) a selected P1 corner blob (yellow border -- no legal-move highlighting;
+	# the original never had it, so the remake doesn't invent it either)
 	var b := BoardController.new()
 	b.tap(0, 0)
 	_save(render(b), "2_select")

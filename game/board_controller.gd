@@ -8,19 +8,48 @@ extends RefCounted
 
 const BlobsGame := preload("res://rules/blobs_rules.gd")
 
-# Which decoded sprite represents each player (green vs blue — clear and
-# reasonably colour-blind friendly). The original offered 8 colours; a colour
-# picker can come later.
+# Default reference sprite paths -- used by preview_render.gd's static offline
+# renderer, which isn't tied to a live game's randomized colours. A running
+# game uses p1_color_base/p2_color_base below instead.
 const P1_SPRITE := "res://assets/sprites/cicn_200.png"
 const P2_SPRITE := "res://assets/sprites/cicn_300.png"
+
+# The 8 selectable colours' cicn base ids (each has 3 frames: base, base+1,
+# base+2 -- see CLAUDE.md's cicn inventory). 600 is excluded: those ids are
+# "Specials", not a player colour.
+const COLOR_BASES := [100, 200, 300, 400, 500, 700, 800, 900]
+
+# Pairs too close in hue/lightness to tell apart at a glance -- measured as
+# Euclidean RGB distance between each colour's actual decoded pixels
+# (assets/sprites/manifest.json top_colors): yellow/orange (102.0),
+# red/orange (103.4), and gray/white (117.8) are far closer together than
+# every other pair (next closest is 193.1), so those three are excluded from
+# the random pairing. Symmetric entries so a simple .has() lookup works either way.
+const LOW_CONTRAST_PAIRS := {
+	"100-500": true, "500-100": true,   # yellow/orange
+	"400-500": true, "500-400": true,   # red/orange
+	"700-900": true, "900-700": true,   # gray/white
+}
 
 var game
 var selected               # Vector2i(row, col) or null
 var targets: Dictionary = {}   # Vector2i(dst) -> "clone" | "jump"
+var p1_color_base := 200   # green
+var p2_color_base := 300   # blue
 
 func _init() -> void:
 	game = BlobsGame.new()
 	selected = null
+	_randomize_colors()
+
+func _randomize_colors() -> void:
+	var bases := COLOR_BASES.duplicate()
+	while true:
+		bases.shuffle()
+		if not LOW_CONTRAST_PAIRS.has("%d-%d" % [bases[0], bases[1]]):
+			break
+	p1_color_base = bases[0]
+	p2_color_base = bases[1]
 
 # ---- thin pass-throughs the view/UI use ----------------------------------
 func current() -> int: return game.current
@@ -67,7 +96,9 @@ func tap(r: int, c: int) -> String:
 
 # Applies one AI-chosen move for the side to move. Returns "move" (applied),
 # "over" (game already ended), or "ignore" (defensive: AI found no move,
-# which shouldn't happen mid-game per BlobsRules' invariant).
+# which shouldn't happen mid-game per BlobsRules' invariant). Immediate --
+# for the "jiggle the blob before it moves" UI flow, use ai_select() +
+# ai_commit_move() instead so the source cell is visibly selected in between.
 func ai_turn(ai) -> String:
 	if game.is_game_over():
 		return "over"
@@ -79,7 +110,38 @@ func ai_turn(ai) -> String:
 	targets.clear()
 	return "move"
 
+var _pending_ai_move  # Move staged by ai_select(), consumed by ai_commit_move()
+
+# Computes the AI's move and selects its source cell (so the view jiggles it,
+# same as a human selection) WITHOUT applying it yet. Returns false if the
+# side to move has none (shouldn't happen mid-game per BlobsRules' invariant).
+func ai_select(ai) -> bool:
+	if game.is_game_over():
+		return false
+	var m = ai.choose_move(game)
+	if m == null:
+		return false
+	_pending_ai_move = m
+	selected = Vector2i(m.sr, m.sc)
+	_recompute_targets()
+	return true
+
+# Applies the move ai_select() staged. Returns "move" (applied) or "over"
+# (game ended, or ai_select() was never called / found nothing to stage).
+func ai_commit_move() -> String:
+	if game.is_game_over() or _pending_ai_move == null:
+		_pending_ai_move = null
+		selected = null
+		targets.clear()
+		return "over"
+	game.apply(_pending_ai_move)
+	_pending_ai_move = null
+	selected = null
+	targets.clear()
+	return "move"
+
 func restart() -> void:
 	game.setup()
 	selected = null
 	targets.clear()
+	_randomize_colors()
