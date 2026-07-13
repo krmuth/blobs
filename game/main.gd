@@ -5,10 +5,18 @@ extends Control
 
 const BoardController := preload("res://board_controller.gd")
 const BoardView := preload("res://board_view.gd")
+const BlobsAI := preload("res://ai/blobs_ai.gd")
+
+# AI always plays P2 when enabled; human is always P1. A dropdown for who
+# plays which side can come later — this prototype is about the AI working.
+const AI_PLAYER := 2
 
 var controller: BoardController
 var view: BoardView
 var status: Label
+var ai_toggle: CheckButton
+var difficulty: OptionButton
+var ai: BlobsAI
 
 func _ready() -> void:
 	controller = BoardController.new()
@@ -40,20 +48,68 @@ func _build_ui() -> void:
 	view.tapped.connect(_on_tapped)
 	square.add_child(view)
 
+	var controls := HBoxContainer.new()
+	controls.alignment = BoxContainer.ALIGNMENT_CENTER
+	controls.add_theme_constant_override("separation", 10)
+	root.add_child(controls)
+
 	var new_game := Button.new()
 	new_game.text = "New game"
 	new_game.pressed.connect(_on_restart)
-	root.add_child(new_game)
+	controls.add_child(new_game)
+
+	ai_toggle = CheckButton.new()
+	ai_toggle.text = "vs AI (P2)"
+	ai_toggle.toggled.connect(_on_ai_toggled)
+	controls.add_child(ai_toggle)
+
+	difficulty = OptionButton.new()
+	for label in ["Easy", "Medium", "Hard"]:
+		difficulty.add_item(label)
+	difficulty.selected = 1  # Medium
+	difficulty.item_selected.connect(_on_difficulty_selected)
+	controls.add_child(difficulty)
+
+func _difficulty_key() -> String:
+	return ["easy", "medium", "hard"][difficulty.selected]
+
+func _on_ai_toggled(pressed: bool) -> void:
+	if pressed:
+		ai = BlobsAI.new(BlobsAI.DIFFICULTIES[_difficulty_key()])
+		_maybe_start_ai_turn()
+	else:
+		ai = null
+
+func _on_difficulty_selected(_index: int) -> void:
+	if ai != null:
+		ai.depth = BlobsAI.DIFFICULTIES[_difficulty_key()]
 
 func _on_tapped(r: int, c: int) -> void:
 	if controller.tap(r, c) != "ignore":
 		view.queue_redraw()
 		_refresh()
+		_maybe_start_ai_turn()
 
 func _on_restart() -> void:
 	controller.restart()
 	view.queue_redraw()
 	_refresh()
+	_maybe_start_ai_turn()
+
+# A short pause before the AI replies so the human's move is visibly drawn
+# first (a synchronous search would otherwise freeze the frame mid-tap).
+func _maybe_start_ai_turn() -> void:
+	if ai == null or controller.is_over() or controller.current() != AI_PLAYER:
+		return
+	get_tree().create_timer(0.15).timeout.connect(_do_ai_move)
+
+func _do_ai_move() -> void:
+	if ai == null or controller.is_over() or controller.current() != AI_PLAYER:
+		return
+	controller.ai_turn(ai)
+	view.queue_redraw()
+	_refresh()
+	_maybe_start_ai_turn()  # the pass rule can hand the AI a second move in a row
 
 func _refresh() -> void:
 	var c := controller.counts()

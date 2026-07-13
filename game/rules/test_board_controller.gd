@@ -3,6 +3,7 @@
 extends SceneTree
 
 const BoardController := preload("res://board_controller.gd")
+const BlobsAI := preload("res://ai/blobs_ai.gd")
 
 var _passed := 0
 var _failed := 0
@@ -53,6 +54,13 @@ func test_restart() -> void:
 	check(ctl.current() == 1, "restart back to P1")
 	check(ctl.selected == null, "restart clears selection")
 
+func test_ai_turn() -> void:
+	var ctl := BoardController.new()
+	var ai := BlobsAI.new(1, 1)
+	check(ctl.ai_turn(ai) == "move", "AI applies a move for the side to move")
+	check(ctl.current() == 2, "turn passed to P2 after the AI's move")
+	check(ctl.selected == null, "AI move leaves no dangling selection")
+
 func _initialize() -> void:
 	print("Running board controller tests (headless)\n")
 	test_select_shows_targets()
@@ -60,5 +68,6 @@ func _initialize() -> void:
 	test_clone_move_and_turn()
 	test_reselect_and_deselect()
 	test_restart()
+	test_ai_turn()
 	print("\n%d checks passed, %d failed" % [_passed, _failed])
 	quit(1 if _failed > 0 else 0)

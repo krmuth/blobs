@@ -65,6 +65,20 @@ func tap(r: int, c: int) -> String:
 	targets.clear()
 	return "deselect"
 
+# Applies one AI-chosen move for the side to move. Returns "move" (applied),
+# "over" (game already ended), or "ignore" (defensive: AI found no move,
+# which shouldn't happen mid-game per BlobsRules' invariant).
+func ai_turn(ai) -> String:
+	if game.is_game_over():
+		return "over"
+	var m = ai.choose_move(game)
+	if m == null:
+		return "ignore"
+	game.apply(m)
+	selected = null
+	targets.clear()
+	return "move"
+
 func restart() -> void:
 	game.setup()
 	selected = null
