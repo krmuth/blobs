@@ -6,6 +6,7 @@ extends Control
 const BoardController := preload("res://board_controller.gd")
 const BoardView := preload("res://board_view.gd")
 const BlobsAI := preload("res://ai/blobs_ai.gd")
+const Sfx := preload("res://audio/sfx.gd")
 
 # AI always plays P2 when enabled; human is always P1. A dropdown for who
 # plays which side can come later — this prototype is about the AI working.
@@ -30,6 +31,7 @@ var status: Label
 var winner_banner: TextureRect
 var celebration: TextureRect
 var undo_button: Button
+var sfx_player: AudioStreamPlayer
 var ai_toggle: CheckButton
 var difficulty: OptionButton
 var ai: BlobsAI
@@ -91,6 +93,9 @@ func _build_ui() -> void:
 	view.tapped.connect(_on_tapped)
 	square.add_child(view)
 
+	sfx_player = AudioStreamPlayer.new()
+	add_child(sfx_player)
+
 	var controls := HBoxContainer.new()
 	controls.alignment = BoxContainer.ALIGNMENT_CENTER
 	controls.add_theme_constant_override("separation", 10)
@@ -150,8 +155,32 @@ func _on_difficulty_selected(_index: int) -> void:
 		ai.max_depth = t.max_depth
 		ai.budget_ms = t.budget_ms
 
+# The original had zero `snd` resources (CLAUDE.md) -- this is new audio,
+# synthesized at runtime (audio/sfx.gd), not decoded/reused period content.
+# Input.vibrate_handheld() is a documented no-op on desktop; mobile-only, and
+# can't be verified from this desktop/headless setup, only wired here.
+func _play_move_feedback() -> void:
+	if controller.last_capture_count() > 0:
+		sfx_player.stream = Sfx.capture()
+		Input.vibrate_handheld(30)
+	elif controller.last_move_kind() == "clone":
+		sfx_player.stream = Sfx.clone_move()
+		Input.vibrate_handheld(12)
+	else:
+		sfx_player.stream = Sfx.jump_move()
+		Input.vibrate_handheld(18)
+	sfx_player.play()
+
+func _play_result_feedback() -> void:
+	sfx_player.stream = Sfx.tie() if controller.result() == "TIE" else Sfx.win()
+	sfx_player.play()
+	Input.vibrate_handheld(60)
+
 func _on_tapped(r: int, c: int) -> void:
-	if controller.tap(r, c) != "ignore":
+	var outcome := controller.tap(r, c)
+	if outcome != "ignore":
+		if outcome == "move":
+			_play_move_feedback()
 		view.queue_redraw()
 		_refresh()
 		_maybe_start_ai_turn()
@@ -211,7 +240,8 @@ func _start_ai_move() -> void:
 	get_tree().create_timer(AI_SELECT_PAUSE).timeout.connect(_commit_ai_move)
 
 func _commit_ai_move() -> void:
-	controller.ai_commit_move()
+	if controller.ai_commit_move() == "move":
+		_play_move_feedback()
 	view.queue_redraw()
 	_refresh()
 	_maybe_start_ai_turn()  # the pass rule can hand the AI a second move in a row
@@ -232,6 +262,7 @@ func _refresh() -> void:
 			winner_banner.visible = winner_banner.texture != null
 			status.text = "%d – %d" % [c[0], c[1]]
 		if not _was_over:
+			_play_result_feedback()
 			_start_celebration()
 	else:
 		winner_banner.visible = false

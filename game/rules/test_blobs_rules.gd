@@ -92,6 +92,16 @@ func test_capture() -> void:
 		check(g.get_cell(p[0], p[1]) == BlobsGame.P1, "flip %s" % str(p))
 	check(g.get_cell(3, 6) == BlobsGame.P2, "non-neighbour survives")
 	check(arr_eq(g.counts(), [9, 1]), "capture counts 9-1")
+	check(g.last_move_kind() == BlobsGame.JUMP, "last_move_kind reports the jump")
+	check(g.last_capture_count() == 8, "last_capture_count reports all 8 flips")
+
+	var g2 := blank(BlobsGame.P1)
+	g2.set_cell(0, 0, BlobsGame.P1)
+	check(g2.last_move_kind() == "", "last_move_kind empty before any move")
+	check(g2.last_capture_count() == 0, "last_capture_count 0 before any move")
+	g2.apply(BlobsGame.Move.new(0, 0, 0, 1))  # clone, nothing to capture nearby
+	check(g2.last_move_kind() == BlobsGame.CLONE, "last_move_kind reports the clone")
+	check(g2.last_capture_count() == 0, "last_capture_count 0 when nothing was captured")
 
 func test_edge_clamp() -> void:
 	_section = "edge-clamp"

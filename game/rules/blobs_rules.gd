@@ -151,6 +151,16 @@ func _next_player(mover: int) -> int:
 func can_undo() -> bool:
 	return not _history.is_empty()
 
+# Small, focused queries about the most recent apply() -- e.g. so the UI can
+# pick a capture vs. clone vs. jump sound effect -- without exposing the
+# broader per-cell "what changed" data an earlier (reverted) attempt needed
+# and got wrong; see CLAUDE.md's Juice section for that story.
+func last_move_kind() -> String:
+	return _history.back()["move"].kind() if not _history.is_empty() else ""
+
+func last_capture_count() -> int:
+	return _history.back()["captured"].size() if not _history.is_empty() else 0
+
 func undo() -> void:
 	var rec = _history.pop_back()
 	var m = rec["move"]

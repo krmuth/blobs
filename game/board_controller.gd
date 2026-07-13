@@ -57,6 +57,8 @@ func counts() -> Array: return game.counts()
 func is_over() -> bool: return game.is_game_over()
 func result(): return game.result()
 func cell(r: int, c: int) -> int: return game.get_cell(r, c)
+func last_move_kind() -> String: return game.last_move_kind()
+func last_capture_count() -> int: return game.last_capture_count()
 
 func _recompute_targets() -> void:
 	targets.clear()
