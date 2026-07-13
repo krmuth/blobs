@@ -17,6 +17,7 @@ var status: Label
 var ai_toggle: CheckButton
 var difficulty: OptionButton
 var ai: BlobsAI
+var ai_thinking := false
 
 func _ready() -> void:
 	controller = BoardController.new()
@@ -63,10 +64,15 @@ func _build_ui() -> void:
 	ai_toggle.toggled.connect(_on_ai_toggled)
 	controls.add_child(ai_toggle)
 
+	var difficulty_label := Label.new()
+	difficulty_label.text = "Difficulty:"
+	controls.add_child(difficulty_label)
+
 	difficulty = OptionButton.new()
 	for label in ["Easy", "Medium", "Hard"]:
 		difficulty.add_item(label)
 	difficulty.selected = 1  # Medium
+	difficulty.disabled = true  # only meaningful once "vs AI" is on
 	difficulty.item_selected.connect(_on_difficulty_selected)
 	controls.add_child(difficulty)
 
@@ -74,15 +80,20 @@ func _difficulty_key() -> String:
 	return ["easy", "medium", "hard"][difficulty.selected]
 
 func _on_ai_toggled(pressed: bool) -> void:
+	difficulty.disabled = not pressed
 	if pressed:
-		ai = BlobsAI.new(BlobsAI.DIFFICULTIES[_difficulty_key()])
+		var t = BlobsAI.DIFFICULTIES[_difficulty_key()]
+		ai = BlobsAI.new(t.max_depth, t.budget_ms)
 		_maybe_start_ai_turn()
 	else:
 		ai = null
+		_maybe_start_ai_turn()  # clears any stale "thinking" status
 
 func _on_difficulty_selected(_index: int) -> void:
 	if ai != null:
-		ai.depth = BlobsAI.DIFFICULTIES[_difficulty_key()]
+		var t = BlobsAI.DIFFICULTIES[_difficulty_key()]
+		ai.max_depth = t.max_depth
+		ai.budget_ms = t.budget_ms
 
 func _on_tapped(r: int, c: int) -> void:
 	if controller.tap(r, c) != "ignore":
@@ -98,10 +109,15 @@ func _on_restart() -> void:
 
 # A short pause before the AI replies so the human's move is visibly drawn
 # first (a synchronous search would otherwise freeze the frame mid-tap).
+# Also flips ai_thinking so _refresh() can show a "thinking" status -- on
+# Hard the search can take up to ~2s and would otherwise look like a hang.
 func _maybe_start_ai_turn() -> void:
-	if ai == null or controller.is_over() or controller.current() != AI_PLAYER:
-		return
-	get_tree().create_timer(0.15).timeout.connect(_do_ai_move)
+	var thinking_next := ai != null and not controller.is_over() and controller.current() == AI_PLAYER
+	if ai_thinking != thinking_next:
+		ai_thinking = thinking_next
+		_refresh()
+	if thinking_next:
+		get_tree().create_timer(0.15).timeout.connect(_do_ai_move)
 
 func _do_ai_move() -> void:
 	if ai == null or controller.is_over() or controller.current() != AI_PLAYER:
@@ -117,6 +133,8 @@ func _refresh() -> void:
 		var r = controller.result()
 		var who := "It's a tie!" if r == "TIE" else "Player %s wins!" % ("1" if r == "P1" else "2")
 		status.text = "%s   %d – %d" % [who, c[0], c[1]]
+	elif ai_thinking:
+		status.text = "AI (P2) is thinking…   %d – %d" % [c[0], c[1]]
 	else:
 		status.text = "Player %s to move   %d – %d" % ["1" if controller.current() == 1 else "2", c[0], c[1]]
 

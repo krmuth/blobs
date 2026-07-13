@@ -13,6 +13,15 @@
 # maximize when rules.current == root_player, minimize otherwise, decided
 # fresh after every apply(). A pass is then just "the same side maximizes
 # again" — no special case needed.
+#
+# Depth note: branching factor is *not* roughly constant like chess — a
+# single blob can have up to 24 destinations, and the midgame (many blobs,
+# many empties) is far worse than the 2-blobs-per-side opening. A fixed
+# depth tuned against the opening (~1s at depth 4) measured 4-30s at the
+# same depth mid-game. So search is iterative-deepening under a wall-clock
+# budget: it completes depth 1, then 2, then 3... returning whichever was
+# the last depth to finish inside the budget, rather than committing to a
+# depth up front and blowing the budget by 10-30x in a bad position.
 extends RefCounted
 
 const BlobsGame := preload("res://rules/blobs_rules.gd")
@@ -26,17 +35,26 @@ const CORNER_W := 25
 const EDGE_W := 5
 const FRONTIER_W := 2
 
-# Difficulty tiers -> search depth (plies), e.g. BlobsAI.new(BlobsAI.DIFFICULTIES["hard"]).
-# GDScript has no JIT, so keep "hard" within a search budget that stays
-# responsive on a phone; see test_blobs_ai.gd's benchmark check for the
-# actual timings this was tuned against.
-const DIFFICULTIES := {"easy": 1, "medium": 3, "hard": 4}
+# Difficulty tiers -> {max_depth, budget_ms}, e.g.
+# var t = BlobsAI.DIFFICULTIES["hard"]; BlobsAI.new(t.max_depth, t.budget_ms).
+# budget_ms bounds wall-clock time per move regardless of game phase; max_depth
+# caps search in sparse positions where a depth would otherwise finish
+# instantly but isn't meant to look "too far ahead" for the tier.
+const DIFFICULTIES := {
+	"easy": {"max_depth": 1, "budget_ms": 50},
+	"medium": {"max_depth": 3, "budget_ms": 1000},
+	"hard": {"max_depth": 5, "budget_ms": 1800},
+}
 
-var depth: int
+var max_depth: int
+var budget_ms: int  # <= 0 means "no time limit, search to max_depth"
 var rng := RandomNumberGenerator.new()
+var _deadline_msec: int
+var _out_of_time: bool
 
-func _init(p_depth: int = 3, p_seed: int = -1) -> void:
-	depth = p_depth
+func _init(p_max_depth: int = 3, p_budget_ms: int = -1, p_seed: int = -1) -> void:
+	max_depth = p_max_depth
+	budget_ms = p_budget_ms
 	if p_seed >= 0:
 		rng.seed = p_seed
 	else:
@@ -120,6 +138,9 @@ func _ordered_moves(rules: BlobsGame, player: int) -> Array:
 func _alphabeta(rules: BlobsGame, ply: int, alpha: float, beta: float, root_player: int) -> float:
 	if ply == 0 or rules.is_game_over():
 		return evaluate(rules, root_player)
+	if budget_ms > 0 and Time.get_ticks_msec() >= _deadline_msec:
+		_out_of_time = true
+		return 0.0  # discarded by the caller once _out_of_time is set
 	var mover := rules.current
 	var maximizing := mover == root_player
 	var moves := _ordered_moves(rules, mover)
@@ -128,6 +149,8 @@ func _alphabeta(rules: BlobsGame, ply: int, alpha: float, beta: float, root_play
 		rules.apply(m)
 		var val := _alphabeta(rules, ply - 1, alpha, beta, root_player)
 		rules.undo()
+		if _out_of_time:
+			return 0.0
 		if maximizing:
 			best = maxf(best, val)
 			alpha = maxf(alpha, best)
@@ -138,26 +161,46 @@ func _alphabeta(rules: BlobsGame, ply: int, alpha: float, beta: float, root_play
 			break
 	return best
 
-# Returns the chosen Move, or null if the side to move has none (shouldn't
-# happen mid-game per BlobsRules' invariant — current always has a move
-# unless is_game_over() — but callers should still handle null defensively).
-func choose_move(rules: BlobsGame):
-	var root_player := rules.current
-	var moves := _ordered_moves(rules, root_player)
-	if moves.is_empty():
-		return null
+# One depth of root search. Returns null if the clock ran out partway
+# through (the caller then keeps the previous depth's result instead).
+func _search_at_depth(rules: BlobsGame, moves: Array, ply: int, root_player: int):
 	var alpha := -INF
 	var beta := INF
 	var best_score := -INF
 	var best_moves: Array = []
 	for m in moves:
 		rules.apply(m)
-		var val := _alphabeta(rules, depth - 1, alpha, beta, root_player)
+		var val := _alphabeta(rules, ply - 1, alpha, beta, root_player)
 		rules.undo()
+		if _out_of_time:
+			return null
 		if val > best_score:
 			best_score = val
 			best_moves = [m]
 		elif val == best_score:
 			best_moves.append(m)
 		alpha = maxf(alpha, best_score)
+	return best_moves
+
+# Returns the chosen Move, or null if the side to move has none (shouldn't
+# happen mid-game per BlobsRules' invariant — current always has a move
+# unless is_game_over() — but callers should still handle null defensively).
+# Searches depth 1, 2, 3... up to max_depth, stopping as soon as budget_ms
+# has elapsed; the move returned is from the deepest depth that finished
+# inside the budget (see the class-level "Depth note" for why this matters).
+func choose_move(rules: BlobsGame):
+	var root_player := rules.current
+	var moves := _ordered_moves(rules, root_player)
+	if moves.is_empty():
+		return null
+	_deadline_msec = Time.get_ticks_msec() + budget_ms if budget_ms > 0 else -1
+	_out_of_time = false
+	var best_moves: Array = [moves[0]]  # guaranteed fallback if depth 1 itself times out
+	for ply in range(1, max_depth + 1):
+		var result = _search_at_depth(rules, moves, ply, root_player)
+		if result == null:
+			break
+		best_moves = result
+		if budget_ms > 0 and Time.get_ticks_msec() >= _deadline_msec:
+			break
 	return best_moves[rng.randi() % best_moves.size()]

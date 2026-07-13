@@ -56,7 +56,7 @@ func test_restart() -> void:
 
 func test_ai_turn() -> void:
 	var ctl := BoardController.new()
-	var ai := BlobsAI.new(1, 1)
+	var ai := BlobsAI.new(1, -1, 1)
 	check(ctl.ai_turn(ai) == "move", "AI applies a move for the side to move")
 	check(ctl.current() == 2, "turn passed to P2 after the AI's move")
 	check(ctl.selected == null, "AI move leaves no dangling selection")
