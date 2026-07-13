@@ -148,6 +148,9 @@ func _next_player(mover: int) -> int:
 		return opp
 	return opp if has_any_move(opp) else mover
 
+func can_undo() -> bool:
+	return not _history.is_empty()
+
 func undo() -> void:
 	var rec = _history.pop_back()
 	var m = rec["move"]

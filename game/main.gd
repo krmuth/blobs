@@ -29,6 +29,7 @@ var view: BoardView
 var status: Label
 var winner_banner: TextureRect
 var celebration: TextureRect
+var undo_button: Button
 var ai_toggle: CheckButton
 var difficulty: OptionButton
 var ai: BlobsAI
@@ -100,6 +101,12 @@ func _build_ui() -> void:
 	new_game.pressed.connect(_on_restart)
 	controls.add_child(new_game)
 
+	undo_button = Button.new()
+	undo_button.text = "Undo"
+	undo_button.disabled = true  # nothing to undo yet
+	undo_button.pressed.connect(_on_undo)
+	controls.add_child(undo_button)
+
 	ai_toggle = CheckButton.new()
 	ai_toggle.text = "vs AI (P2)"
 	ai_toggle.toggled.connect(_on_ai_toggled)
@@ -148,6 +155,17 @@ func _on_tapped(r: int, c: int) -> void:
 		view.queue_redraw()
 		_refresh()
 		_maybe_start_ai_turn()
+
+# Disabled while the AI is mid-turn (searching, or jiggling before its move
+# commits) to avoid undoing out from under an in-flight AI move.
+func _on_undo() -> void:
+	if ai_thinking:
+		return
+	if controller.undo_last_move():
+		_celebrating = false
+		celebration.visible = false
+		view.queue_redraw()
+		_refresh()
 
 func _on_restart() -> void:
 	controller.restart()
@@ -199,6 +217,7 @@ func _commit_ai_move() -> void:
 	_maybe_start_ai_turn()  # the pass rule can hand the AI a second move in a row
 
 func _refresh() -> void:
+	undo_button.disabled = ai_thinking or not controller.can_undo()
 	var c := controller.counts()
 	var over := controller.is_over()
 	if over:

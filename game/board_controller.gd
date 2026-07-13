@@ -140,6 +140,20 @@ func ai_commit_move() -> String:
 	targets.clear()
 	return "move"
 
+func can_undo() -> bool: return game.can_undo()
+
+# Undoes the single most recent move (whoever made it -- human or AI), and
+# clears any in-flight selection/staged-AI-move state. Returns false if there
+# was nothing to undo.
+func undo_last_move() -> bool:
+	if not game.can_undo():
+		return false
+	game.undo()
+	selected = null
+	targets.clear()
+	_pending_ai_move = null
+	return true
+
 func restart() -> void:
 	game.setup()
 	selected = null

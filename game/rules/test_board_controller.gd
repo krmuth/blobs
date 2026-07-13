@@ -4,6 +4,7 @@ extends SceneTree
 
 const BoardController := preload("res://board_controller.gd")
 const BlobsAI := preload("res://ai/blobs_ai.gd")
+const BlobsGame := preload("res://rules/blobs_rules.gd")
 
 var _passed := 0
 var _failed := 0
@@ -101,6 +102,46 @@ func test_colors_avoid_low_contrast_pairs() -> void:
 		var key := "%d-%d" % [ctl.p1_color_base, ctl.p2_color_base]
 		check(not BoardController.LOW_CONTRAST_PAIRS.has(key), "never pairs a low-contrast combo (got %s, try %d)" % [key, i])
 
+func test_undo_reverses_a_human_move() -> void:
+	var ctl := BoardController.new()
+	check(not ctl.can_undo(), "can_undo false before any move")
+	ctl.tap(0, 0)
+	ctl.tap(1, 1)  # P1 clone -> (1,1)
+	check(ctl.can_undo(), "can_undo true after a move")
+	check(ctl.undo_last_move(), "undo_last_move succeeds")
+	check(ctl.counts() == [2, 2], "undo restores the opening counts")
+	check(ctl.current() == 1, "undo restores P1 to move")
+	check(ctl.cell(1, 1) == 0, "the cloned blob is gone")
+	check(ctl.selected == null, "undo leaves no dangling selection")
+	check(not ctl.can_undo(), "can_undo false again after undoing the only move")
+
+func test_undo_reverses_an_ai_move() -> void:
+	var ctl := BoardController.new()
+	var ai := BlobsAI.new(1, -1, 1)
+	ctl.ai_turn(ai)
+	check(ctl.current() == 2, "sanity: AI's move passed the turn to P2")
+	check(ctl.undo_last_move(), "undo_last_move reverses an AI-applied move too")
+	check(ctl.counts() == [2, 2], "undo restores the opening counts")
+	check(ctl.current() == 1, "undo restores P1 to move")
+
+func test_undo_reopens_a_finished_game() -> void:
+	# Fill the board but for one cell (keeping both colours present, so this
+	# is genuinely the board-full end condition and not incidental
+	# elimination), then clone into that last cell to end the game.
+	var ctl := BoardController.new()
+	ctl.game.board.fill(BlobsGame.P1)
+	ctl.game.set_cell(7, 7, BlobsGame.P2)
+	ctl.game.set_cell(3, 3, BlobsGame.EMPTY)
+	ctl.game.current = BlobsGame.P1
+	ctl.game.apply(BlobsGame.Move.new(2, 2, 3, 3))
+	check(ctl.is_over(), "sanity: contrived board is game-over (board full)")
+	check(ctl.undo_last_move(), "undo works even when the game had ended")
+	check(not ctl.is_over(), "undoing the move that ended the game reopens it")
+
+func test_undo_nothing_to_undo() -> void:
+	var ctl := BoardController.new()
+	check(not ctl.undo_last_move(), "undo_last_move returns false with nothing to undo")
+
 func _initialize() -> void:
 	print("Running board controller tests (headless)\n")
 	test_select_shows_targets()
@@ -112,5 +153,9 @@ func _initialize() -> void:
 	test_ai_select_then_commit()
 	test_colors_randomized_and_distinct()
 	test_colors_avoid_low_contrast_pairs()
+	test_undo_reverses_a_human_move()
+	test_undo_reverses_an_ai_move()
+	test_undo_reopens_a_finished_game()
+	test_undo_nothing_to_undo()
 	print("\n%d checks passed, %d failed" % [_passed, _failed])
 	quit(1 if _failed > 0 else 0)

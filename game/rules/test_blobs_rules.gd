@@ -154,6 +154,7 @@ func test_undo_integrity() -> void:
 	rng.seed = 1234
 	for _iter in range(60):
 		var g := BlobsGame.new()
+		check(not g.can_undo(), "can_undo false on a fresh game")
 		var snaps: Array = []
 		for _ply in range(30):
 			if g.is_game_over():
@@ -163,10 +164,12 @@ func test_undo_integrity() -> void:
 				break
 			snaps.append([g.board.duplicate(), g.current])
 			g.apply(moves[rng.randi() % moves.size()])
+			check(g.can_undo(), "can_undo true right after a move")
 		while not snaps.is_empty():
 			g.undo()
 			var s = snaps.pop_back()
 			check(arr_eq(g.board, s[0]) and g.current == s[1], "undo restores state")
+		check(not g.can_undo(), "can_undo false once every move is undone")
 
 func test_selfplay_terminates() -> void:
 	_section = "self-play"
