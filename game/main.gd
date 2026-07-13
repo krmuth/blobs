@@ -11,13 +11,30 @@ const BlobsAI := preload("res://ai/blobs_ai.gd")
 # plays which side can come later — this prototype is about the AI working.
 const AI_PLAYER := 2
 
+# Confirmed against the disassembly (SHOWWINNER, see CLAUDE.md): the recovered
+# cicn 3001-3018 sequence is a real animation the original played once in the
+# win dialog after the OK click (a GetCIcon/PlotCIcon/DisposeCIcon loop
+# incrementing a resource ID from 3001 through 3018) -- not, as first assumed,
+# an unused/unfinished asset, and not something that ever played on the board.
+const CELEBRATION_FRAME_START := 3001
+const CELEBRATION_FRAME_END := 3018
+const CELEBRATION_FPS := 12.0
+
 var controller: BoardController
 var view: BoardView
 var status: Label
+var winner_banner: TextureRect
+var celebration: TextureRect
 var ai_toggle: CheckButton
 var difficulty: OptionButton
 var ai: BlobsAI
 var ai_thinking := false
+var _tex_p1_wins: Texture2D
+var _tex_p2_wins: Texture2D
+var _celebration_frames: Array[Texture2D] = []
+var _celebration_t := 0.0
+var _celebrating := false
+var _was_over := false
 
 func _ready() -> void:
 	controller = BoardController.new()
@@ -37,6 +54,26 @@ func _build_ui() -> void:
 	status.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	status.add_theme_font_size_override("font_size", 24)
 	root.add_child(status)
+
+	winner_banner = TextureRect.new()
+	winner_banner.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	winner_banner.custom_minimum_size = Vector2(0, 48)
+	winner_banner.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	winner_banner.visible = false
+	root.add_child(winner_banner)
+
+	celebration = TextureRect.new()
+	celebration.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	celebration.custom_minimum_size = Vector2(0, 96)
+	celebration.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	celebration.visible = false
+	root.add_child(celebration)
+
+	if DisplayServer.get_name() != "headless":
+		_tex_p1_wins = _load_tex("res://assets/backgrounds/pict_600.png")
+		_tex_p2_wins = _load_tex("res://assets/backgrounds/pict_601.png")
+		for i in range(CELEBRATION_FRAME_START, CELEBRATION_FRAME_END + 1):
+			_celebration_frames.append(_load_tex("res://assets/sprites/cicn_%d.png" % i))
 
 	var square := AspectRatioContainer.new()   # keep the board square + centred
 	square.ratio = 1.0
@@ -76,6 +113,13 @@ func _build_ui() -> void:
 	difficulty.item_selected.connect(_on_difficulty_selected)
 	controls.add_child(difficulty)
 
+func _load_tex(path: String) -> Texture2D:
+	var img := Image.new()
+	if img.load(path) != OK:
+		push_error("main: could not load " + path)
+		return null
+	return ImageTexture.create_from_image(img)
+
 func _difficulty_key() -> String:
 	return ["easy", "medium", "hard"][difficulty.selected]
 
@@ -103,9 +147,22 @@ func _on_tapped(r: int, c: int) -> void:
 
 func _on_restart() -> void:
 	controller.restart()
+	_celebrating = false
+	_was_over = false
+	celebration.visible = false
 	view.queue_redraw()
 	_refresh()
 	_maybe_start_ai_turn()
+
+func _process(delta: float) -> void:
+	if not _celebrating or _celebration_frames.is_empty():
+		return
+	_celebration_t += delta
+	var idx := int(_celebration_t * CELEBRATION_FPS)
+	if idx >= _celebration_frames.size():
+		idx = _celebration_frames.size() - 1
+		_celebrating = false  # settle on the final ("puddle") frame
+	celebration.texture = _celebration_frames[idx]
 
 # A short pause before the AI replies so the human's move is visibly drawn
 # first (a synchronous search would otherwise freeze the frame mid-tap).
@@ -129,14 +186,35 @@ func _do_ai_move() -> void:
 
 func _refresh() -> void:
 	var c := controller.counts()
-	if controller.is_over():
+	var over := controller.is_over()
+	if over:
 		var r = controller.result()
-		var who := "It's a tie!" if r == "TIE" else "Player %s wins!" % ("1" if r == "P1" else "2")
-		status.text = "%s   %d – %d" % [who, c[0], c[1]]
-	elif ai_thinking:
-		status.text = "AI (P2) is thinking…   %d – %d" % [c[0], c[1]]
+		if r == "TIE":
+			# No period art for this: the original's SHOWWINNER skipped the tie
+			# case entirely (bug #4) so no "tie" banner was ever drawn. Text only.
+			winner_banner.visible = false
+			status.text = "It's a tie!   %d – %d" % [c[0], c[1]]
+		else:
+			winner_banner.texture = _tex_p1_wins if r == "P1" else _tex_p2_wins
+			winner_banner.visible = winner_banner.texture != null
+			status.text = "%d – %d" % [c[0], c[1]]
+		if not _was_over:
+			_start_celebration()
 	else:
-		status.text = "Player %s to move   %d – %d" % ["1" if controller.current() == 1 else "2", c[0], c[1]]
+		winner_banner.visible = false
+		if ai_thinking:
+			status.text = "AI (P2) is thinking…   %d – %d" % [c[0], c[1]]
+		else:
+			status.text = "Player %s to move   %d – %d" % ["1" if controller.current() == 1 else "2", c[0], c[1]]
+	_was_over = over
+
+func _start_celebration() -> void:
+	if _celebration_frames.is_empty():
+		return
+	_celebrating = true
+	_celebration_t = 0.0
+	celebration.visible = true
+	celebration.texture = _celebration_frames[0]
 
 func _headless_smoke() -> void:
 	# Scene loaded under headless: exercise the wiring, then quit(0).

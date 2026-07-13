@@ -57,6 +57,19 @@ func render(ctl: BoardController) -> Image:
 				img.blend_rect(p1 if v == 1 else p2, Rect2i(0, 0, bsize, bsize), Vector2i(x + pad, y + pad))
 	return img
 
+# Board image + a "Player N Wins!" banner strip on top, same asset/layout
+# main.gd's winner_banner TextureRect uses (Phase 5).
+func render_with_win_banner(ctl: BoardController, banner_id: int) -> Image:
+	var board := render(ctl)
+	var banner := _load("res://assets/backgrounds/pict_%d.png" % banner_id)
+	var banner_h := int(board.get_width() * banner.get_height() / float(banner.get_width()))
+	var out := Image.create(board.get_width(), board.get_height() + banner_h + 8, false, Image.FORMAT_RGBA8)
+	out.fill(Color(1, 1, 1))
+	banner.resize(board.get_width(), banner_h, Image.INTERPOLATE_NEAREST)
+	out.blend_rect(banner, Rect2i(0, 0, banner.get_width(), banner.get_height()), Vector2i(0, 0))
+	out.blend_rect(board, Rect2i(0, 0, board.get_width(), board.get_height()), Vector2i(0, banner_h + 8))
+	return out
+
 func _save(img: Image, name: String) -> void:
 	img.save_png("%s/%s.png" % [OUT, name])
 	print("  wrote ", ProjectSettings.globalize_path("%s/%s.png" % [OUT, name]))
@@ -87,6 +100,14 @@ func _initialize() -> void:
 	for t in script:
 		c.tap(t[0], t[1])
 	_save(render(c), "3_midgame")
+
+	# 4) win banner: force a P1-elimination-of-P2 state and render the banner
+	# main.gd shows via winner_banner (Phase 5).
+	var e := BoardController.new()
+	e.game.board.fill(BlobsGame.P1)
+	e.game.set_cell(0, 0, BlobsGame.P2)
+	print("  win banner preview state: over=", e.is_over(), " result=", e.result())
+	_save(render_with_win_banner(e, 600), "4_p1_wins")
 
 	print("main preview render OK — counts opening ", a.counts(), ", midgame ", c.counts())
 	quit(0)

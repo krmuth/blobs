@@ -6,18 +6,32 @@ extends Control
 
 const BoardController := preload("res://board_controller.gd")
 
+# Confirmed against the disassembly (SHOWWINNER, see CLAUDE.md): each colour's
+# 3 cicn frames (e.g. green 200/201/202) are a subtle idle jiggle -- real
+# pixel differences across all three, not duplicates -- shown while a blob is
+# selected. The separate 19-frame 3000-series is a DIFFERENT, confirmed-real
+# animation that plays once in the win screen, not on the board; see main.gd.
+const JIGGLE_FPS := 6.0
+
 signal tapped(r: int, c: int)
 
 var controller                 # set by main.gd
-var _tex_p1: Texture2D
-var _tex_p2: Texture2D
+var _tex_p1_frames: Array[Texture2D] = []
+var _tex_p2_frames: Array[Texture2D] = []
+var _jiggle_t := 0.0
 
 func _ready() -> void:
 	texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST   # crisp pixel art
 	resized.connect(queue_redraw)
 	if DisplayServer.get_name() != "headless":            # no textures needed headless
-		_tex_p1 = _load_tex(BoardController.P1_SPRITE)
-		_tex_p2 = _load_tex(BoardController.P2_SPRITE)
+		for i in range(3):
+			_tex_p1_frames.append(_load_tex("res://assets/sprites/cicn_%d.png" % (200 + i)))
+			_tex_p2_frames.append(_load_tex("res://assets/sprites/cicn_%d.png" % (300 + i)))
+
+func _process(delta: float) -> void:
+	if controller != null and controller.selected != null:
+		_jiggle_t += delta
+		queue_redraw()
 
 func _load_tex(path: String) -> Texture2D:
 	var img := Image.new()
@@ -56,7 +70,13 @@ func _draw() -> void:
 				draw_rect(rect.grow(-cell * 0.30), col, true)
 			var v: int = controller.cell(r, c)
 			if v != 0:
-				var tex: Texture2D = _tex_p1 if v == 1 else _tex_p2
+				var frames := _tex_p1_frames if v == 1 else _tex_p2_frames
+				var tex: Texture2D = null
+				if frames.size() == 3:
+					var idx := 0
+					if key == controller.selected:
+						idx = int(_jiggle_t * JIGGLE_FPS) % 3
+					tex = frames[idx]
 				if tex != null:
 					var pad := cell * 0.08
 					draw_texture_rect(tex, Rect2(p + Vector2(pad, pad), Vector2(cell - 2 * pad, cell - 2 * pad)), false)
