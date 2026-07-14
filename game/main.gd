@@ -30,24 +30,24 @@ const AI_SELECT_PAUSE := 0.5
 
 # Confirmed against the disassembly (SHOWWINNER, see CLAUDE.md): the recovered
 # cicn 3001-3018 sequence is a real animation the original played once in the
-# win dialog after the OK click (a GetCIcon/PlotCIcon/DisposeCIcon loop
-# incrementing a resource ID from 3001 through 3018) -- not, as first assumed,
-# an unused/unfinished asset, and not something that ever played on the board.
-# This remake plays it once, slowly (0->n-1, no loop/reconstitute/bounce --
-# earlier embellishments the author tried and then asked to drop for a
-# simpler "just melt" read), and freezes on the final puddle frame, matching
-# the original's actual once-only behaviour. A synthesized "melt" sound
-# (Sfx.melt(), audio/sfx.gd) plays alongside it on celebration_sfx_player --
-# new audio, same reasoning as every other sound in this file (the original
-# shipped with zero snd resources).
-const CELEBRATION_FRAME_START := 3001
-const CELEBRATION_FRAME_END := 3018
-# The melt sound was firing the instant the popup appeared, ahead of any
-# visible melting (frame 0 is the whole, unmelted blob) -- a brief delay lets
-# the visual start noticeably melting first, so the sound reads as caused by
-# it rather than preceding it.
-const CELEBRATION_SFX_DELAY := 0.25
-const CELEBRATION_FPS := 5.0
+# win dialog after the OK click -- but it's green-only in the resource fork
+# (no per-colour variants), so it never actually matched whoever won. Earlier
+# attempts played it once as a plain melt regardless of winner; this instead
+# builds the celebration procedurally from the *winner's own* 3-frame idle
+# sprite (the same cicn_<base>/+1/+2 set board_view.gd's selection jiggle
+# uses) -- always colour-correct, no new art needed. A tie has no single
+# winner colour, so (matching the existing "no tie banner art" asymmetry)
+# it gets no celebration either.
+const CELEBRATION_COLOR_CYCLE_FPS := 11.4  # same measured rate as the board's own jiggle (board_view.gd JIGGLE_FPS)
+const CELEBRATION_BOUNCE_HZ := 2.2         # bounces per second, loops for as long as the popup is open
+const CELEBRATION_BOUNCE_HEIGHT := 10.0    # px hop height
+const CELEBRATION_SQUASH := 0.15           # scale distortion at ground contact
+# A small stagger so the celebration sound doesn't land in the exact same
+# instant as the win/tie chime (_play_result_feedback(), a separate player) --
+# purely a pacing choice now that the bounce animation itself starts moving
+# immediately (unlike the old melt, which needed a delay so the sound didn't
+# precede any visible change).
+const CELEBRATION_SFX_DELAY := 0.15
 
 @onready var logo: TextureRect = $SafeArea/Root/LogoMargin/Logo
 @onready var logo_margin: MarginContainer = $SafeArea/Root/LogoMargin
@@ -73,6 +73,8 @@ var _tex_p1_wins: Texture2D
 var _tex_p2_wins: Texture2D
 var _celebration_frames: Array[Texture2D] = []
 var _celebration_t := 0.0
+var _celebration_base_pos_y := 0.0
+var _celebration_base_captured := false
 var _celebrating := false
 var _was_over := false
 var _dialog_dismissed := false
@@ -93,15 +95,18 @@ func _ready() -> void:
 	view.queue_redraw()
 	view.tapped.connect(_on_tapped)
 
-	# Logo and each score panel's banner are fixed scene resources set directly
-	# in main.tscn (visible at design time, no Play needed) -- only the truly
-	# dynamic textures (win banner choice, celebration, colours, live score)
-	# are loaded here.
+	# The logo is a fixed scene resource set directly in main.tscn (visible at
+	# design time, no Play needed). The P1/P2 score banners *were* too, but
+	# that per-instance override was found to be silently dropped by the
+	# actual Web export step (see score_display.gd's set_banner()) -- set
+	# here via the same reliable load() path as every other runtime texture
+	# instead. The celebration's 3 frames depend on who actually won, so
+	# they're loaded in _start_celebration() instead, not preloaded here.
 	if DisplayServer.get_name() != "headless":
 		_tex_p1_wins = _load_tex("res://assets/backgrounds/pict_600.png")
 		_tex_p2_wins = _load_tex("res://assets/backgrounds/pict_601.png")
-		for i in range(CELEBRATION_FRAME_START, CELEBRATION_FRAME_END + 1):
-			_celebration_frames.append(_load_tex("res://assets/sprites/cicn_%d.png" % i))
+		p1_score.set_banner("res://assets/backgrounds/pict_129.png")
+		p2_score.set_banner("res://assets/backgrounds/pict_130.png")
 
 	cool_button.pressed.connect(_on_cool_pressed)
 	players_menu.get_popup().id_pressed.connect(_on_players_menu_selected)
@@ -279,10 +284,30 @@ func _process(delta: float) -> void:
 		return
 	_celebration_t += delta
 	var n := _celebration_frames.size()
-	var idx := mini(int(_celebration_t * CELEBRATION_FPS), n - 1)
+	var idx := int(_celebration_t * CELEBRATION_COLOR_CYCLE_FPS) % n
 	celebration.texture = _celebration_frames[idx]
-	if idx == n - 1:
-		_celebrating = false  # done melting; stay frozen on the puddle frame
+
+	# Capture the container-assigned resting Y once layout has actually
+	# settled (the first _process() tick after _start_celebration() -- by
+	# then ContentVBox has stacked Celebration below the now-correctly-visible
+	# WinnerBanner). The bounce offsets *relative* to this captured base,
+	# rather than overwriting .position.y with an absolute value -- the
+	# earlier version did the latter, which pinned Celebration near y=0
+	# (the container's origin) every single frame regardless of where the
+	# container actually wanted it, which was the real cause of the overlap.
+	if not _celebration_base_captured:
+		_celebration_base_pos_y = celebration.position.y
+		_celebration_base_captured = true
+
+	# Procedural "excited bounce" -- a repeating hop with a squash/stretch
+	# accent at ground contact, built entirely from the winner's own idle
+	# frames rather than new art. Loops for as long as the popup stays open.
+	var phase: float = fmod(_celebration_t * CELEBRATION_BOUNCE_HZ, 1.0)
+	var hop: float = absf(sin(phase * PI))  # 0 at ground, 1 at apex
+	celebration.pivot_offset = celebration.size / 2.0
+	celebration.position.y = _celebration_base_pos_y - hop * CELEBRATION_BOUNCE_HEIGHT
+	var squash: float = (1.0 - hop) * CELEBRATION_SQUASH
+	celebration.scale = Vector2(1.0 + squash, 1.0 - squash)
 
 # A short pause before the AI replies so the human's move is visibly drawn
 # first (a synchronous search would otherwise freeze the frame mid-tap).
@@ -321,10 +346,6 @@ func _refresh() -> void:
 	var over := controller.is_over()
 	if over:
 		var just_ended := not _was_over
-		if just_ended:
-			_dialog_dismissed = false
-			_play_result_feedback()
-			_start_celebration()
 		var r = controller.result()
 		if r == "TIE":
 			# No period art for this: the original's SHOWWINNER skipped the tie
@@ -335,6 +356,19 @@ func _refresh() -> void:
 		else:
 			winner_banner.texture = _tex_p1_wins if r == "P1" else _tex_p2_wins
 			winner_banner.visible = winner_banner.texture != null
+		# winner_banner's visibility/texture must be finalized before
+		# _start_celebration() makes Celebration visible -- ContentVBox skips
+		# invisible siblings when stacking children, so if Celebration became
+		# visible first, it would be laid out as if it were the *first* child
+		# (right where the banner belongs) instead of below it. This was the
+		# actual cause of the celebration overlapping the banner text, not a
+		# sizing/spacing issue -- confirmed via a real recording showing the
+		# overlap present even at rest (bounce phase 0), not just at the peak
+		# of the hop.
+		if just_ended:
+			_dialog_dismissed = false
+			_play_result_feedback()
+			_start_celebration()
 		cool_button.visible = true
 		if just_ended and not _dialog_dismissed:
 			_open_win_popup()
@@ -342,24 +376,40 @@ func _refresh() -> void:
 		win_popup.visible = false
 	_was_over = over
 
+# Returns the winning side's colour base (for cicn_<base>/+1/+2), or -1 for
+# a tie (no single winner colour to celebrate with) or a still-ongoing game.
+func _winner_color_base() -> int:
+	match controller.result():
+		"P1": return controller.p1_color_base
+		"P2": return controller.p2_color_base
+		_: return -1
+
 func _start_celebration() -> void:
-	if _celebration_frames.is_empty():
+	var winner_base := _winner_color_base()
+	if winner_base == -1:
+		celebration.visible = false
+		_celebrating = false
 		return
+	_celebration_frames = []
+	for i in range(3):
+		_celebration_frames.append(_load_tex("res://assets/sprites/cicn_%d.png" % (winner_base + i)))
 	_celebrating = true
 	_celebration_t = 0.0
+	_celebration_base_captured = false
+	celebration.scale = Vector2.ONE
 	celebration.visible = true
 	celebration.texture = _celebration_frames[0]
-	get_tree().create_timer(CELEBRATION_SFX_DELAY).timeout.connect(_play_melt_sound)
+	get_tree().create_timer(CELEBRATION_SFX_DELAY).timeout.connect(_play_celebration_sound)
 
 # Own player, not sfx_player -- _play_result_feedback()'s win/tie chime plays
 # on sfx_player right as celebration starts and would otherwise get cut off
 # instantly by a second .play() call on the same node. Guarded by
 # _celebrating so a Cool!/New game click during the delay doesn't play a
-# melt sound for a celebration that's already been dismissed.
-func _play_melt_sound() -> void:
+# celebration sound for a celebration that's already been dismissed.
+func _play_celebration_sound() -> void:
 	if not _celebrating:
 		return
-	celebration_sfx_player.stream = Sfx.melt()
+	celebration_sfx_player.stream = Sfx.celebrate()
 	celebration_sfx_player.play()
 
 # Opens the win popup with the classic Mac "zoom rectangles" effect. The

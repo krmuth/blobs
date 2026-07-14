@@ -95,7 +95,11 @@ static func win() -> AudioStreamWAV:
 static func tie() -> AudioStreamWAV:
 	return _make_stream(_tone(330.0, 0.25, 0.35, "triangle"))
 
-# A funny cartoon "melt" -- a descending slide-whistle glissando with a
-# wobble (vibrato), played once alongside the win celebration's slow melt.
-static func melt() -> AudioStreamWAV:
-	return _make_stream(_sweep(700.0, 90.0, 1.4, 0.4, "triangle", 6.0, 18.0))
+# A playful ascending "boing" flourish -- three quick upward pitch-bends,
+# for the win celebration's colour-matched bounce animation. Replaces the
+# earlier melt() now that the celebration bounces instead of melting.
+static func celebrate() -> AudioStreamWAV:
+	var bytes := PackedByteArray()
+	for f in [440.0, 587.33, 783.99]:  # A4 D5 G5 -- ascending, playful
+		bytes += _sweep(f, f * 1.6, 0.1, 0.45, "sine")
+	return _make_stream(bytes)

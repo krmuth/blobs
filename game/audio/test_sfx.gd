@@ -49,8 +49,12 @@ func test_win() -> void:
 func test_tie() -> void:
 	_check_stream(Sfx.tie(), 0.25, "tie")
 
-func test_melt() -> void:
-	_check_stream(Sfx.melt(), 1.4, "melt")
+func test_celebrate() -> void:
+	# three concatenated 0.1s tones
+	var stream := Sfx.celebrate()
+	check(stream.data.size() > 0, "celebrate has sample data")
+	var expected_bytes := int(Sfx.SAMPLE_RATE * 0.1) * 2 * 3
+	check(absi(stream.data.size() - expected_bytes) <= 6, "celebrate duration matches 3 concatenated tones (got %d bytes, expected ~%d)" % [stream.data.size(), expected_bytes])
 
 func test_fade_out_reduces_amplitude() -> void:
 	# tie() is one long held tone; the last samples (well past the 70% fade
@@ -72,7 +76,7 @@ func _initialize() -> void:
 	test_capture()
 	test_win()
 	test_tie()
-	test_melt()
+	test_celebrate()
 	test_fade_out_reduces_amplitude()
 	print("\n%d checks passed, %d failed" % [_passed, _failed])
 	quit(1 if _failed > 0 else 0)

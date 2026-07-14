@@ -22,6 +22,7 @@ const DIGIT_COUNT := 10
 
 @export var digit_scale: float = 1.8
 
+@onready var banner: TextureRect = $Banner
 @onready var digits_row: HBoxContainer = $ScoreRow/DigitsRow
 @onready var color_icon: TextureRect = $ScoreRow/ColorIcon
 
@@ -31,6 +32,21 @@ func _ready() -> void:
 	if DisplayServer.get_name() != "headless":
 		for i in range(DIGIT_COUNT):
 			_digit_frames.append(_load_tex("res://assets/sprites/cicn_%d.png" % (1000 + i)))
+
+# The banner is also set as a per-instance scene resource in main.tscn (kept
+# for design-time visibility in the editor's 2D canvas without pressing
+# Play), but that override was found to be silently dropped by the actual
+# `--export-release` step specifically (confirmed: a plain headless load()
+# of main.tscn resolves it fine, but the exported Web build's own texture
+# read came back null) -- an export-time quirk with per-instance property
+# overrides on an instanced sub-scene, not a loading/packing problem (the
+# asset itself is correctly packed either way). Calling this once at
+# startup (main.gd's _ready(), P1/P2 banners are fixed, never randomized)
+# sets it the same reliable load()-based way every other runtime texture in
+# this project already uses, so it can't silently vanish in an export again.
+func set_banner(path: String) -> void:
+	if DisplayServer.get_name() != "headless":
+		banner.texture = _load_tex(path)
 
 # load(), not Image.new().load() -- see board_view.gd's _load_tex() for why
 # (raw source PNGs aren't packed into an exported build; this silently

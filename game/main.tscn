@@ -175,7 +175,7 @@ theme_override_constants/margin_bottom = 16
 
 [node name="ContentVBox" type="VBoxContainer" parent="SafeArea/WinPopup/CenterContainer/WindowPanel/WindowVBox/ContentMargin" unique_id=328574523]
 layout_mode = 2
-theme_override_constants/separation = 10
+theme_override_constants/separation = 16
 
 [node name="WinnerBanner" type="TextureRect" parent="SafeArea/WinPopup/CenterContainer/WindowPanel/WindowVBox/ContentMargin/ContentVBox" unique_id=1977637514]
 visible = false
@@ -188,8 +188,9 @@ stretch_mode = 5
 [node name="Celebration" type="TextureRect" parent="SafeArea/WinPopup/CenterContainer/WindowPanel/WindowVBox/ContentMargin/ContentVBox" unique_id=1631751859]
 visible = false
 texture_filter = 1
-custom_minimum_size = Vector2(0, 96)
+custom_minimum_size = Vector2(72, 72)
 layout_mode = 2
+size_flags_horizontal = 4
 expand_mode = 1
 stretch_mode = 5
 
