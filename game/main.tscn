@@ -37,7 +37,7 @@ theme_override_constants/separation = 10
 
 [node name="LogoMargin" type="MarginContainer" parent="SafeArea/Root" unique_id=1000000002]
 layout_mode = 2
-theme_override_constants/margin_left = 32
+theme_override_constants/margin_left = 26
 theme_override_constants/margin_top = 16
 theme_override_constants/margin_right = 6
 
