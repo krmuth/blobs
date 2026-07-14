@@ -26,3 +26,9 @@ game/.preview/
 
 # Exported builds (regenerate with the Web export preset -- see CLAUDE.md)
 build/
+
+# Internal working notes -- verbose AI-assistant/dev process notes, not meant
+# for the public repo (the shareable plan lives at docs/blobs-remake-plan.html
+# instead). Kept locally; untracked as of 2026-07-15.
+CLAUDE.md
+PLAN.md
