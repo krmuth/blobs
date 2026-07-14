@@ -41,14 +41,18 @@ const CELEBRATION_FPS := 12.0
 @onready var logo_margin: MarginContainer = $SafeArea/Root/LogoMargin
 @onready var p1_score = $SafeArea/Root/ScoresRow/P1Score
 @onready var p2_score = $SafeArea/Root/ScoresRow/P2Score
-@onready var winner_banner: TextureRect = $SafeArea/Root/WinnerBanner
-@onready var celebration: TextureRect = $SafeArea/Root/Celebration
-@onready var cool_button: Button = $SafeArea/Root/CoolRow/CoolButton
 @onready var undo_button: Button = $SafeArea/Root/Controls/UndoButton
 @onready var players_menu: MenuButton = $SafeArea/Root/Controls/PlayersMenu
 @onready var view = $SafeArea/Root/BoardArea/BoardView
 @onready var safe_area: MarginContainer = $SafeArea
 @onready var sfx_player: AudioStreamPlayer = $SfxPlayer
+
+@onready var win_popup: Control = $SafeArea/WinPopup
+@onready var zoom_rect = $SafeArea/WinPopup/ZoomRect
+@onready var window_panel: PanelContainer = $SafeArea/WinPopup/CenterContainer/WindowPanel
+@onready var winner_banner: TextureRect = $SafeArea/WinPopup/CenterContainer/WindowPanel/WindowVBox/ContentMargin/ContentVBox/WinnerBanner
+@onready var celebration: TextureRect = $SafeArea/WinPopup/CenterContainer/WindowPanel/WindowVBox/ContentMargin/ContentVBox/Celebration
+@onready var cool_button: Button = $SafeArea/WinPopup/CenterContainer/WindowPanel/WindowVBox/ContentMargin/ContentVBox/CoolRow/CoolButton
 
 var controller: BoardController
 var ai: BlobsAI
@@ -189,15 +193,15 @@ func _on_players_menu_selected(id: int) -> void:
 			ai.budget_ms = t.budget_ms
 		_maybe_start_ai_turn()
 
-# Dismisses the win "dialog" (banner + celebration), matching the original's
-# "Cool!" button -- confirmed via an emulator recording. The board/score stay
-# as they are; a new game only starts via "New game" or the Players menu.
+# Dismisses the win popup, matching the original's "Cool!" button -- confirmed
+# via an emulator recording. The board/score stay as they are; a new game
+# only starts via "New game" or the Players menu. Dismissal stays instant --
+# only the popup's *opening* gets the zoom-rectangles effect (see
+# _open_win_popup()).
 func _on_cool_pressed() -> void:
 	_dialog_dismissed = true
-	winner_banner.visible = false
-	celebration.visible = false
+	win_popup.visible = false
 	_celebrating = false
-	cool_button.visible = false
 
 # The original had zero `snd` resources (CLAUDE.md) -- this is new audio,
 # synthesized at runtime (audio/sfx.gd), not decoded/reused period content.
@@ -236,7 +240,7 @@ func _on_undo() -> void:
 		return
 	if controller.undo_last_move():
 		_celebrating = false
-		celebration.visible = false
+		win_popup.visible = false
 		view.queue_redraw()
 		_refresh()
 
@@ -247,8 +251,7 @@ func _on_restart() -> void:
 	_celebrating = false
 	_was_over = false
 	_dialog_dismissed = false
-	celebration.visible = false
-	cool_button.visible = false
+	win_popup.visible = false
 	view.queue_redraw()
 	_refresh()
 	_maybe_start_ai_turn()
@@ -300,7 +303,8 @@ func _refresh() -> void:
 	p2_score.set_score(c[1])
 	var over := controller.is_over()
 	if over:
-		if not _was_over:
+		var just_ended := not _was_over
+		if just_ended:
 			_dialog_dismissed = false
 			_play_result_feedback()
 			_start_celebration()
@@ -313,11 +317,12 @@ func _refresh() -> void:
 			winner_banner.visible = false
 		else:
 			winner_banner.texture = _tex_p1_wins if r == "P1" else _tex_p2_wins
-			winner_banner.visible = not _dialog_dismissed and winner_banner.texture != null
-		cool_button.visible = not _dialog_dismissed
+			winner_banner.visible = winner_banner.texture != null
+		cool_button.visible = true
+		if just_ended and not _dialog_dismissed:
+			_open_win_popup()
 	else:
-		winner_banner.visible = false
-		cool_button.visible = false
+		win_popup.visible = false
 	_was_over = over
 
 func _start_celebration() -> void:
@@ -327,6 +332,27 @@ func _start_celebration() -> void:
 	_celebration_t = 0.0
 	celebration.visible = true
 	celebration.texture = _celebration_frames[0]
+
+# Opens the win popup with the classic Mac "zoom rectangles" effect. The
+# popup's final size depends on its content (a tie has no banner art, a win
+# does), so the target rect isn't known until after one layout pass -- fade
+# via modulate.a rather than visible=false, since a hidden Control is
+# excluded from its parent Container's layout computation (the same reason
+# _apply_logo_size() elsewhere in this file has to work around container-
+# sizing quirks) while modulate alpha is purely a draw-time property. This
+# means window_panel is never actually invisible during the sequence, so
+# there's no flash of visible-then-hidden -- the first thing the player sees
+# is the zoom animation, and the window fades in exactly as the outline
+# lands on its real bounds.
+func _open_win_popup() -> void:
+	win_popup.visible = true
+	window_panel.modulate.a = 0.0
+	zoom_rect.visible = true
+	await get_tree().process_frame
+	zoom_rect.play(window_panel.get_global_rect())
+	await zoom_rect.finished
+	window_panel.modulate.a = 1.0
+	cool_button.grab_focus()  # authentic default-button focus ring
 
 func _headless_smoke() -> void:
 	# Scene loaded under headless: exercise the wiring, then quit(0).

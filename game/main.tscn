@@ -1,12 +1,51 @@
-[gd_scene format=3 uid="uid://b0blobsmain0"]
+[gd_scene format=3]
 
-[ext_resource type="Script" uid="uid://77ldvigoi6v0" path="res://main.gd" id="1_s7pxs"]
-[ext_resource type="Script" uid="uid://b4qnmcxlnf7i7" path="res://board_view.gd" id="2_o1fbn"]
-[ext_resource type="PackedScene" path="res://score_display.tscn" id="3_p5qh0"]
-[ext_resource type="Texture2D" uid="uid://oxr60av4d6xm" path="res://assets/backgrounds/pict_132.png" id="5_logo"]
-[ext_resource type="Texture2D" uid="uid://cmcymrgrex85r" path="res://assets/backgrounds/pict_129.png" id="6_p1banner"]
-[ext_resource type="Texture2D" uid="uid://d17owdpwhix3k" path="res://assets/backgrounds/pict_130.png" id="7_p2banner"]
-[ext_resource type="Theme" path="res://theme.tres" id="8_theme"]
+[ext_resource type="Theme" path="res://theme.tres" id="1_t54wq"]
+[ext_resource type="Script" path="res://main.gd" id="2_abcer"]
+[ext_resource type="Texture2D" path="res://assets/backgrounds/pict_132.png" id="3_4hfaj"]
+[ext_resource type="Script" path="res://board_view.gd" id="4_w6t3v"]
+[ext_resource type="PackedScene" path="res://score_display.tscn" id="5_inc1t"]
+[ext_resource type="Script" path="res://score_display.gd" id="6_tlysb"]
+[ext_resource type="Script" path="res://ui/zoom_rect.gd" id="7_qgr7l"]
+[ext_resource type="FontFile" path="res://assets/fonts/ChicagoFLF.ttf" id="8_2hliv"]
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_kvxd8"]
+bg_color = Color(0.98, 0.98, 0.98, 1)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(0, 0, 0, 1)
+shadow_color = Color(0, 0, 0, 0.35)
+shadow_size = 8
+shadow_offset = Vector2(4, 4)
+
+[sub_resource type="Image" id="Image_tw4mc"]
+data = {
+"data": PackedByteArray(0, 0, 0, 255, 0, 0, 0, 255, 0, 0, 0, 255, 0, 0, 0, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 0, 0, 0, 255, 0, 0, 0, 255, 0, 0, 0, 255, 0, 0, 0, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 0, 0, 0, 255, 0, 0, 0, 255, 0, 0, 0, 255, 0, 0, 0, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 0, 0, 0, 255, 0, 0, 0, 255, 0, 0, 0, 255, 0, 0, 0, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 0, 0, 0, 255, 0, 0, 0, 255, 0, 0, 0, 255, 0, 0, 0, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 0, 0, 0, 255, 0, 0, 0, 255, 0, 0, 0, 255, 0, 0, 0, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 0, 0, 0, 255, 0, 0, 0, 255, 0, 0, 0, 255, 0, 0, 0, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 0, 0, 0, 255, 0, 0, 0, 255, 0, 0, 0, 255, 0, 0, 0, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255),
+"format": "RGBA8",
+"height": 32,
+"mipmaps": false,
+"width": 2
+}
+
+[sub_resource type="ImageTexture" id="ImageTexture_jobmg"]
+image = SubResource("Image_tw4mc")
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_icw8d"]
+bg_color = Color(1, 1, 1, 1)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0, 0, 0, 1)
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_2d6cj"]
+content_margin_left = 10.0
+content_margin_top = 2.0
+content_margin_right = 10.0
+content_margin_bottom = 2.0
+bg_color = Color(1, 1, 1, 1)
 
 [node name="Main" type="Control" unique_id=1954105688]
 layout_mode = 3
@@ -15,8 +54,8 @@ anchor_right = 1.0
 anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
-theme = ExtResource("8_theme")
-script = ExtResource("1_s7pxs")
+theme = ExtResource("1_t54wq")
+script = ExtResource("2_abcer")
 
 [node name="Background" type="ColorRect" parent="." unique_id=330690145]
 layout_mode = 0
@@ -45,7 +84,7 @@ theme_override_constants/margin_right = 6
 texture_filter = 1
 custom_minimum_size = Vector2(0, 178)
 layout_mode = 2
-texture = ExtResource("5_logo")
+texture = ExtResource("3_4hfaj")
 expand_mode = 1
 stretch_mode = 5
 
@@ -57,51 +96,24 @@ size_flags_vertical = 3
 [node name="BoardView" type="Control" parent="SafeArea/Root/BoardArea" unique_id=472377667]
 texture_filter = 1
 layout_mode = 2
-script = ExtResource("2_o1fbn")
+script = ExtResource("4_w6t3v")
 
 [node name="ScoresRow" type="HBoxContainer" parent="SafeArea/Root" unique_id=1794853234]
 layout_mode = 2
 theme_override_constants/separation = 20
 alignment = 1
 
-[node name="P1Score" parent="SafeArea/Root/ScoresRow" unique_id=1418310009 instance=ExtResource("3_p5qh0")]
+[node name="P1Score" type="VBoxContainer" parent="SafeArea/Root/ScoresRow" unique_id=1418310009 instance=ExtResource("5_inc1t")]
 layout_mode = 2
 size_flags_horizontal = 3
-
-[node name="Banner" parent="SafeArea/Root/ScoresRow/P1Score" index="0"]
-texture = ExtResource("6_p1banner")
-
-[node name="P2Score" parent="SafeArea/Root/ScoresRow" unique_id=1356363632 instance=ExtResource("3_p5qh0")]
-layout_mode = 2
-size_flags_horizontal = 3
-
-[node name="Banner" parent="SafeArea/Root/ScoresRow/P2Score" index="0"]
-texture = ExtResource("7_p2banner")
-
-[node name="WinnerBanner" type="TextureRect" parent="SafeArea/Root" unique_id=1977637514]
-visible = false
-texture_filter = 1
-custom_minimum_size = Vector2(0, 48)
-layout_mode = 2
-expand_mode = 1
-stretch_mode = 5
-
-[node name="Celebration" type="TextureRect" parent="SafeArea/Root" unique_id=1631751859]
-visible = false
-texture_filter = 1
-custom_minimum_size = Vector2(0, 96)
-layout_mode = 2
-expand_mode = 1
-stretch_mode = 5
-
-[node name="CoolRow" type="HBoxContainer" parent="SafeArea/Root" unique_id=1276959219]
-layout_mode = 2
 alignment = 1
+script = ExtResource("6_tlysb")
 
-[node name="CoolButton" type="Button" parent="SafeArea/Root/CoolRow" unique_id=733287598]
-visible = false
+[node name="P2Score" type="VBoxContainer" parent="SafeArea/Root/ScoresRow" unique_id=1356363632 instance=ExtResource("5_inc1t")]
 layout_mode = 2
-text = "Cool!"
+size_flags_horizontal = 3
+alignment = 1
+script = ExtResource("6_tlysb")
 
 [node name="Controls" type="HBoxContainer" parent="SafeArea/Root" unique_id=788170708]
 layout_mode = 2
@@ -138,5 +150,112 @@ popup/item_3/id = 2
 popup/item_4/text = "Hard"
 popup/item_4/checkable = 1
 popup/item_4/id = 3
+
+[node name="WinPopup" type="Control" parent="SafeArea" unique_id=694245738]
+visible = false
+layout_mode = 2
+
+[node name="ZoomRect" type="Control" parent="SafeArea/WinPopup" unique_id=1891897717]
+anchors_preset = 0
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+script = ExtResource("7_qgr7l")
+
+[node name="CenterContainer" type="CenterContainer" parent="SafeArea/WinPopup" unique_id=1778434864]
+layout_mode = 0
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="WindowPanel" type="PanelContainer" parent="SafeArea/WinPopup/CenterContainer" unique_id=939172491]
+layout_mode = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_kvxd8")
+
+[node name="WindowVBox" type="VBoxContainer" parent="SafeArea/WinPopup/CenterContainer/WindowPanel" unique_id=1063170069]
+custom_minimum_size = Vector2(280, 0)
+layout_mode = 2
+theme_override_constants/separation = 0
+
+[node name="TitleBar" type="Control" parent="SafeArea/WinPopup/CenterContainer/WindowPanel/WindowVBox" unique_id=474623785]
+custom_minimum_size = Vector2(0, 28)
+layout_mode = 2
+
+[node name="Pinstripe" type="TextureRect" parent="SafeArea/WinPopup/CenterContainer/WindowPanel/WindowVBox/TitleBar" unique_id=898129700]
+texture_filter = 1
+layout_mode = 0
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+texture = SubResource("ImageTexture_jobmg")
+stretch_mode = 1
+
+[node name="CloseBox" type="Panel" parent="SafeArea/WinPopup/CenterContainer/WindowPanel/WindowVBox/TitleBar" unique_id=167835854]
+layout_mode = 0
+offset_left = 8.0
+offset_top = 8.0
+offset_right = 20.0
+offset_bottom = 20.0
+mouse_filter = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_icw8d")
+
+[node name="TitlePlate" type="CenterContainer" parent="SafeArea/WinPopup/CenterContainer/WindowPanel/WindowVBox/TitleBar" unique_id=702412196]
+layout_mode = 0
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+
+[node name="Plate" type="PanelContainer" parent="SafeArea/WinPopup/CenterContainer/WindowPanel/WindowVBox/TitleBar/TitlePlate" unique_id=1750658762]
+layout_mode = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_2d6cj")
+
+[node name="TitleLabel" type="Label" parent="SafeArea/WinPopup/CenterContainer/WindowPanel/WindowVBox/TitleBar/TitlePlate/Plate" unique_id=1890990760]
+layout_mode = 2
+theme_override_fonts/font = ExtResource("8_2hliv")
+theme_override_font_sizes/font_size = 16
+theme_override_colors/font_color = Color(0, 0, 0, 1)
+text = "Blobs!"
+
+[node name="ContentMargin" type="MarginContainer" parent="SafeArea/WinPopup/CenterContainer/WindowPanel/WindowVBox" unique_id=358499528]
+layout_mode = 2
+theme_override_constants/margin_left = 16
+theme_override_constants/margin_top = 16
+theme_override_constants/margin_right = 16
+theme_override_constants/margin_bottom = 16
+
+[node name="ContentVBox" type="VBoxContainer" parent="SafeArea/WinPopup/CenterContainer/WindowPanel/WindowVBox/ContentMargin" unique_id=328574523]
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="Celebration" type="TextureRect" parent="SafeArea/WinPopup/CenterContainer/WindowPanel/WindowVBox/ContentMargin/ContentVBox" unique_id=1631751859]
+visible = false
+texture_filter = 1
+custom_minimum_size = Vector2(0, 96)
+layout_mode = 2
+expand_mode = 1
+stretch_mode = 5
+
+[node name="WinnerBanner" type="TextureRect" parent="SafeArea/WinPopup/CenterContainer/WindowPanel/WindowVBox/ContentMargin/ContentVBox" unique_id=1977637514]
+visible = false
+texture_filter = 1
+custom_minimum_size = Vector2(0, 48)
+layout_mode = 2
+expand_mode = 1
+stretch_mode = 5
+
+[node name="CoolRow" type="HBoxContainer" parent="SafeArea/WinPopup/CenterContainer/WindowPanel/WindowVBox/ContentMargin/ContentVBox" unique_id=1276959219]
+layout_mode = 2
+alignment = 1
+
+[node name="CoolButton" type="Button" parent="SafeArea/WinPopup/CenterContainer/WindowPanel/WindowVBox/ContentMargin/ContentVBox/CoolRow" unique_id=733287598]
+visible = false
+layout_mode = 2
+text = "Cool!"
 
 [node name="SfxPlayer" type="AudioStreamPlayer" parent="." unique_id=1763642165]
