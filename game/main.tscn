@@ -1,15 +1,16 @@
-[gd_scene load_steps=5 format=3 uid="uid://b0blobsmain0"]
+[gd_scene format=3 uid="uid://b0blobsmain0"]
 
-[ext_resource type="Script" path="res://main.gd" id="1_s7pxs"]
-[ext_resource type="Script" path="res://board_view.gd" id="2_o1fbn"]
+[ext_resource type="Script" uid="uid://77ldvigoi6v0" path="res://main.gd" id="1_s7pxs"]
+[ext_resource type="Script" uid="uid://b4qnmcxlnf7i7" path="res://board_view.gd" id="2_o1fbn"]
 [ext_resource type="PackedScene" path="res://score_display.tscn" id="3_p5qh0"]
-[ext_resource type="Script" path="res://score_display.gd" id="4_aq8h4"]
 
 [node name="Main" type="Control" unique_id=1954105688]
 layout_mode = 3
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
 script = ExtResource("1_s7pxs")
 
 [node name="Background" type="ColorRect" parent="." unique_id=330690145]
@@ -57,59 +58,11 @@ layout_mode = 2
 theme_override_constants/separation = 30
 alignment = 1
 
-[node name="P1Score" type="VBoxContainer" parent="Root/Content/ScoresColumn" unique_id=1418310009 instance=ExtResource("3_p5qh0")]
-layout_mode = 2
-alignment = 1
-script = ExtResource("4_aq8h4")
-
-[node name="Banner" type="TextureRect" parent="Root/Content/ScoresColumn/P1Score" unique_id=396551698]
-texture_filter = 1
-custom_minimum_size = Vector2(0, 72)
-layout_mode = 2
-expand_mode = 1
-stretch_mode = 5
-
-[node name="ScoreRow" type="HBoxContainer" parent="Root/Content/ScoresColumn/P1Score" unique_id=19317405]
-layout_mode = 2
-theme_override_constants/separation = 10
-alignment = 1
-
-[node name="DigitsRow" type="HBoxContainer" parent="Root/Content/ScoresColumn/P1Score/ScoreRow" unique_id=941986358]
+[node name="P1Score" parent="Root/Content/ScoresColumn" unique_id=1418310009 instance=ExtResource("3_p5qh0")]
 layout_mode = 2
 
-[node name="ColorIcon" type="TextureRect" parent="Root/Content/ScoresColumn/P1Score/ScoreRow" unique_id=463004189]
-texture_filter = 1
-custom_minimum_size = Vector2(57.6, 57.6)
+[node name="P2Score" parent="Root/Content/ScoresColumn" unique_id=1356363632 instance=ExtResource("3_p5qh0")]
 layout_mode = 2
-expand_mode = 1
-stretch_mode = 5
-
-[node name="P2Score" type="VBoxContainer" parent="Root/Content/ScoresColumn" unique_id=1356363632 instance=ExtResource("3_p5qh0")]
-layout_mode = 2
-alignment = 1
-script = ExtResource("4_aq8h4")
-
-[node name="Banner" type="TextureRect" parent="Root/Content/ScoresColumn/P2Score" unique_id=231671924]
-texture_filter = 1
-custom_minimum_size = Vector2(0, 72)
-layout_mode = 2
-expand_mode = 1
-stretch_mode = 5
-
-[node name="ScoreRow" type="HBoxContainer" parent="Root/Content/ScoresColumn/P2Score" unique_id=465762004]
-layout_mode = 2
-theme_override_constants/separation = 10
-alignment = 1
-
-[node name="DigitsRow" type="HBoxContainer" parent="Root/Content/ScoresColumn/P2Score/ScoreRow" unique_id=801937333]
-layout_mode = 2
-
-[node name="ColorIcon" type="TextureRect" parent="Root/Content/ScoresColumn/P2Score/ScoreRow" unique_id=569286334]
-texture_filter = 1
-custom_minimum_size = Vector2(57.6, 57.6)
-layout_mode = 2
-expand_mode = 1
-stretch_mode = 5
 
 [node name="WinnerBanner" type="TextureRect" parent="Root" unique_id=1977637514]
 visible = false
