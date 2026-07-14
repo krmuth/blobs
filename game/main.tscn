@@ -7,7 +7,6 @@
 [ext_resource type="PackedScene" path="res://score_display.tscn" id="5_inc1t"]
 [ext_resource type="Script" path="res://score_display.gd" id="6_tlysb"]
 [ext_resource type="Script" path="res://ui/zoom_rect.gd" id="7_qgr7l"]
-[ext_resource type="FontFile" path="res://assets/fonts/ChicagoFLF.ttf" id="8_2hliv"]
 [ext_resource type="Texture2D" uid="uid://cmcymrgrex85r" path="res://assets/backgrounds/pict_129.png" id="9_p1banner"]
 [ext_resource type="Texture2D" uid="uid://d17owdpwhix3k" path="res://assets/backgrounds/pict_130.png" id="10_p2banner"]
 
@@ -18,36 +17,9 @@ border_width_top = 2
 border_width_right = 2
 border_width_bottom = 2
 border_color = Color(0, 0, 0, 1)
-shadow_color = Color(0, 0, 0, 0.35)
+shadow_color = Color(0, 0, 0, 1)
 shadow_size = 8
 shadow_offset = Vector2(4, 4)
-
-[sub_resource type="Image" id="Image_tw4mc"]
-data = {
-"data": PackedByteArray(0, 0, 0, 255, 0, 0, 0, 255, 0, 0, 0, 255, 0, 0, 0, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 0, 0, 0, 255, 0, 0, 0, 255, 0, 0, 0, 255, 0, 0, 0, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 0, 0, 0, 255, 0, 0, 0, 255, 0, 0, 0, 255, 0, 0, 0, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 0, 0, 0, 255, 0, 0, 0, 255, 0, 0, 0, 255, 0, 0, 0, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 0, 0, 0, 255, 0, 0, 0, 255, 0, 0, 0, 255, 0, 0, 0, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 0, 0, 0, 255, 0, 0, 0, 255, 0, 0, 0, 255, 0, 0, 0, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 0, 0, 0, 255, 0, 0, 0, 255, 0, 0, 0, 255, 0, 0, 0, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 0, 0, 0, 255, 0, 0, 0, 255, 0, 0, 0, 255, 0, 0, 0, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255),
-"format": "RGBA8",
-"height": 32,
-"mipmaps": false,
-"width": 2
-}
-
-[sub_resource type="ImageTexture" id="ImageTexture_jobmg"]
-image = SubResource("Image_tw4mc")
-
-[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_icw8d"]
-bg_color = Color(1, 1, 1, 1)
-border_width_left = 1
-border_width_top = 1
-border_width_right = 1
-border_width_bottom = 1
-border_color = Color(0, 0, 0, 1)
-
-[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_2d6cj"]
-content_margin_left = 10.0
-content_margin_top = 2.0
-content_margin_right = 10.0
-content_margin_bottom = 2.0
-bg_color = Color(1, 1, 1, 1)
 
 [node name="Main" type="Control" unique_id=1954105688]
 layout_mode = 3
@@ -191,48 +163,6 @@ theme_override_styles/panel = SubResource("StyleBoxFlat_kvxd8")
 custom_minimum_size = Vector2(280, 0)
 layout_mode = 2
 theme_override_constants/separation = 0
-
-[node name="TitleBar" type="Control" parent="SafeArea/WinPopup/CenterContainer/WindowPanel/WindowVBox" unique_id=474623785]
-custom_minimum_size = Vector2(0, 28)
-layout_mode = 2
-
-[node name="Pinstripe" type="TextureRect" parent="SafeArea/WinPopup/CenterContainer/WindowPanel/WindowVBox/TitleBar" unique_id=898129700]
-texture_filter = 1
-layout_mode = 0
-anchor_right = 1.0
-anchor_bottom = 1.0
-grow_horizontal = 2
-grow_vertical = 2
-texture = SubResource("ImageTexture_jobmg")
-stretch_mode = 1
-
-[node name="CloseBox" type="Panel" parent="SafeArea/WinPopup/CenterContainer/WindowPanel/WindowVBox/TitleBar" unique_id=167835854]
-layout_mode = 0
-offset_left = 8.0
-offset_top = 8.0
-offset_right = 20.0
-offset_bottom = 20.0
-mouse_filter = 2
-theme_override_styles/panel = SubResource("StyleBoxFlat_icw8d")
-
-[node name="TitlePlate" type="CenterContainer" parent="SafeArea/WinPopup/CenterContainer/WindowPanel/WindowVBox/TitleBar" unique_id=702412196]
-layout_mode = 0
-anchor_right = 1.0
-anchor_bottom = 1.0
-grow_horizontal = 2
-grow_vertical = 2
-mouse_filter = 2
-
-[node name="Plate" type="PanelContainer" parent="SafeArea/WinPopup/CenterContainer/WindowPanel/WindowVBox/TitleBar/TitlePlate" unique_id=1750658762]
-layout_mode = 2
-theme_override_styles/panel = SubResource("StyleBoxFlat_2d6cj")
-
-[node name="TitleLabel" type="Label" parent="SafeArea/WinPopup/CenterContainer/WindowPanel/WindowVBox/TitleBar/TitlePlate/Plate" unique_id=1890990760]
-layout_mode = 2
-theme_override_fonts/font = ExtResource("8_2hliv")
-theme_override_font_sizes/font_size = 16
-theme_override_colors/font_color = Color(0, 0, 0, 1)
-text = "Blobs!"
 
 [node name="ContentMargin" type="MarginContainer" parent="SafeArea/WinPopup/CenterContainer/WindowPanel/WindowVBox" unique_id=358499528]
 layout_mode = 2

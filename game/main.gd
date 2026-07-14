@@ -152,16 +152,31 @@ func _apply_safe_area() -> void:
 # it the logo is invisible in the editor's plain 2D canvas (correct at
 # runtime, since this always overwrites it once the real viewport width is
 # known) -- same reasoning as score_display.tscn's placeholder ColorIcon/digit.
+#
+# LOGO_MAX_HEIGHT_FRACTION caps the width-derived height against the
+# viewport's own height too, not just its width. Confirmed via a live probe
+# that without this cap, an unusually wide/short window (e.g. a resized
+# editor Game panel, not the portrait target) makes the logo grow tall enough
+# that Root's total minimum height exceeds the viewport, clipping the
+# controls row off the bottom -- a real overflow bug, not just an editor
+# framing artifact. 0.25 is comfortably above the ~0.21 the logo naturally
+# occupies at the project's actual 390x844 base, so the cap never engages in
+# the normal portrait case, only in pathological aspect ratios.
+const LOGO_MAX_HEIGHT_FRACTION := 0.25
+
 func _apply_logo_size() -> void:
 	if logo.texture == null:
 		return
 	var tex_size := logo.texture.get_size()
 	if tex_size.x <= 0:
 		return
-	var w: float = get_viewport().get_visible_rect().size.x
+	var viewport_size := get_viewport().get_visible_rect().size
+	var w: float = viewport_size.x
 	w -= safe_area.get_theme_constant("margin_left") + safe_area.get_theme_constant("margin_right")
 	w -= logo_margin.get_theme_constant("margin_left") + logo_margin.get_theme_constant("margin_right")
-	logo.custom_minimum_size = Vector2(0, max(0.0, w) * (tex_size.y / tex_size.x))
+	var natural_h: float = max(0.0, w) * (tex_size.y / tex_size.x)
+	var max_h: float = viewport_size.y * LOGO_MAX_HEIGHT_FRACTION
+	logo.custom_minimum_size = Vector2(0, min(natural_h, max_h))
 
 func _load_tex(path: String) -> Texture2D:
 	var img := Image.new()
