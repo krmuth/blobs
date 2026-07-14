@@ -60,9 +60,16 @@ var _dialog_dismissed := false
 func _ready() -> void:
 	controller = BoardController.new()
 	_build_ui()
+	_update_color_icons()
 	_refresh()
 	if DisplayServer.get_name() == "headless":
 		_headless_smoke()
+
+# Static colour swatch next to each score, matching the recording -- re-call
+# whenever colours are randomized (BoardController._randomize_colors()).
+func _update_color_icons() -> void:
+	p1_score.set_color_icon("res://assets/sprites/cicn_%d.png" % controller.p1_color_base)
+	p2_score.set_color_icon("res://assets/sprites/cicn_%d.png" % controller.p2_color_base)
 
 func _build_ui() -> void:
 	set_anchors_preset(Control.PRESET_FULL_RECT)
@@ -95,20 +102,41 @@ func _build_ui() -> void:
 	status.add_theme_font_size_override("font_size", 24)
 	root.add_child(status)
 
-	var scores := HBoxContainer.new()
-	scores.alignment = BoxContainer.ALIGNMENT_CENTER
-	scores.add_theme_constant_override("separation", 24)
-	root.add_child(scores)
+	# Board (left, dominant) + score panels stacked vertically (right) --
+	# confirmed as the original's actual layout via an emulator recording;
+	# the first attempt wrongly put both score panels in a row above the board.
+	var content := HBoxContainer.new()
+	content.add_theme_constant_override("separation", 20)
+	content.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	root.add_child(content)
+
+	var square := AspectRatioContainer.new()   # keep the board square + centred
+	square.ratio = 1.0
+	square.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	square.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	square.size_flags_stretch_ratio = 3.0  # board dominates over the score column
+	content.add_child(square)
+
+	view = BoardView.new()
+	view.controller = controller
+	view.tapped.connect(_on_tapped)
+	square.add_child(view)
+
+	var scores_col := VBoxContainer.new()
+	scores_col.alignment = BoxContainer.ALIGNMENT_CENTER
+	scores_col.add_theme_constant_override("separation", 30)
+	content.add_child(scores_col)
 
 	p1_score = ScoreDisplay.new()
-	scores.add_child(p1_score)
+	scores_col.add_child(p1_score)
 	p2_score = ScoreDisplay.new()
-	scores.add_child(p2_score)
+	scores_col.add_child(p2_score)
 	p1_score.set_banner("res://assets/backgrounds/pict_129.png")
 	p2_score.set_banner("res://assets/backgrounds/pict_130.png")
 
 	winner_banner = TextureRect.new()
 	winner_banner.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	winner_banner.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	winner_banner.custom_minimum_size = Vector2(0, 48)
 	winner_banner.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	winner_banner.visible = false
@@ -116,6 +144,7 @@ func _build_ui() -> void:
 
 	celebration = TextureRect.new()
 	celebration.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	celebration.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	celebration.custom_minimum_size = Vector2(0, 96)
 	celebration.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	celebration.visible = false
@@ -135,17 +164,6 @@ func _build_ui() -> void:
 		_tex_p2_wins = _load_tex("res://assets/backgrounds/pict_601.png")
 		for i in range(CELEBRATION_FRAME_START, CELEBRATION_FRAME_END + 1):
 			_celebration_frames.append(_load_tex("res://assets/sprites/cicn_%d.png" % i))
-
-	var square := AspectRatioContainer.new()   # keep the board square + centred
-	square.ratio = 1.0
-	square.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	square.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	root.add_child(square)
-
-	view = BoardView.new()
-	view.controller = controller
-	view.tapped.connect(_on_tapped)
-	square.add_child(view)
 
 	sfx_player = AudioStreamPlayer.new()
 	add_child(sfx_player)
@@ -258,6 +276,7 @@ func _on_undo() -> void:
 func _on_restart() -> void:
 	controller.restart()
 	view.reload_colors()
+	_update_color_icons()
 	_celebrating = false
 	_was_over = false
 	_dialog_dismissed = false

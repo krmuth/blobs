@@ -9,3 +9,14 @@ config_version=5
 config/name="Blobs!"
 run/main_scene="res://main.tscn"
 config/features=PackedStringArray("4.7")
+
+[display]
+
+; Without this, Godot letterboxes the game to its base resolution's aspect
+; ratio and pillarboxes/letterboxes with black bars in any other window size
+; (visible as black bars around the white UI in the editor's embedded Play
+; panel). "canvas_items" + "expand" makes the UI Control tree actually fill
+; whatever window/viewport size it's given, which is also what a responsive
+; mobile layout needs anyway.
+window/stretch/mode="canvas_items"
+window/stretch/aspect="expand"
