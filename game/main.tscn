@@ -8,6 +8,8 @@
 [ext_resource type="Script" path="res://score_display.gd" id="6_tlysb"]
 [ext_resource type="Script" path="res://ui/zoom_rect.gd" id="7_qgr7l"]
 [ext_resource type="FontFile" path="res://assets/fonts/ChicagoFLF.ttf" id="8_2hliv"]
+[ext_resource type="Texture2D" uid="uid://cmcymrgrex85r" path="res://assets/backgrounds/pict_129.png" id="9_p1banner"]
+[ext_resource type="Texture2D" uid="uid://d17owdpwhix3k" path="res://assets/backgrounds/pict_130.png" id="10_p2banner"]
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_kvxd8"]
 bg_color = Color(0.98, 0.98, 0.98, 1)
@@ -109,11 +111,17 @@ size_flags_horizontal = 3
 alignment = 1
 script = ExtResource("6_tlysb")
 
+[node name="Banner" parent="SafeArea/Root/ScoresRow/P1Score" index="0"]
+texture = ExtResource("9_p1banner")
+
 [node name="P2Score" type="VBoxContainer" parent="SafeArea/Root/ScoresRow" unique_id=1356363632 instance=ExtResource("5_inc1t")]
 layout_mode = 2
 size_flags_horizontal = 3
 alignment = 1
 script = ExtResource("6_tlysb")
+
+[node name="Banner" parent="SafeArea/Root/ScoresRow/P2Score" index="0"]
+texture = ExtResource("10_p2banner")
 
 [node name="Controls" type="HBoxContainer" parent="SafeArea/Root" unique_id=788170708]
 layout_mode = 2
@@ -150,6 +158,10 @@ popup/item_3/id = 2
 popup/item_4/text = "Hard"
 popup/item_4/checkable = 1
 popup/item_4/id = 3
+
+[node name="BottomSpacer" type="Control" parent="SafeArea/Root" unique_id=1000000003]
+custom_minimum_size = Vector2(0, 16)
+layout_mode = 2
 
 [node name="WinPopup" type="Control" parent="SafeArea" unique_id=694245738]
 visible = false
