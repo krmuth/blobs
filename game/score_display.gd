@@ -6,6 +6,12 @@ extends VBoxContainer
 
 const DIGIT_COUNT := 10
 
+# Native sprite sizes (banner 255x40-ish, digits 20x32) read as illegibly
+# tiny next to the board, which the AspectRatioContainer scales up to fill
+# the window -- only the score panel was left at 1:1. Scale both up together
+# so they read as one consistent piece of UI instead of a tiny afterthought.
+const SCALE := 1.8
+
 var banner: TextureRect
 var score_row: HBoxContainer
 var _digit_frames: Array[Texture2D] = []
@@ -15,7 +21,7 @@ func _ready() -> void:
 
 	banner = TextureRect.new()
 	banner.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	banner.custom_minimum_size = Vector2(0, 32)
+	banner.custom_minimum_size = Vector2(0, 40 * SCALE)
 	banner.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	add_child(banner)
 
@@ -46,6 +52,6 @@ func set_score(n: int) -> void:
 		var tr := TextureRect.new()
 		tr.texture = _digit_frames[ch.to_int()]
 		tr.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-		tr.custom_minimum_size = Vector2(20, 32)
+		tr.custom_minimum_size = Vector2(20 * SCALE, 32 * SCALE)
 		tr.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 		score_row.add_child(tr)

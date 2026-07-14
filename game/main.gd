@@ -66,10 +66,29 @@ func _ready() -> void:
 
 func _build_ui() -> void:
 	set_anchors_preset(Control.PRESET_FULL_RECT)
+
+	# The original is a plain white dialog top to bottom -- confirmed via an
+	# emulator recording -- not Godot's default dark viewport background.
+	var bg := ColorRect.new()
+	bg.color = Color(1, 1, 1)
+	bg.set_anchors_preset(Control.PRESET_FULL_RECT)
+	add_child(bg)
+
 	var root := VBoxContainer.new()
 	root.set_anchors_preset(Control.PRESET_FULL_RECT)
 	root.add_theme_constant_override("separation", 10)
 	add_child(root)
+
+	# The "Blobs! by Corey Maley" logo (confirmed via the recording to sit
+	# above the board at all times, not just in a splash/about screen).
+	var logo := TextureRect.new()
+	logo.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	logo.expand_mode = TextureRect.EXPAND_IGNORE_SIZE  # else it floors at the native 458x228 texture size
+	logo.custom_minimum_size = Vector2(0, 70)
+	logo.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	if DisplayServer.get_name() != "headless":
+		logo.texture = _load_tex("res://assets/backgrounds/pict_132.png")
+	root.add_child(logo)
 
 	status = Label.new()
 	status.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
