@@ -26,9 +26,10 @@ func _frame(dst: Image, x: int, y: int, s: int, col: Color, t: int) -> void:
 func render(ctl: BoardController) -> Image:
 	var span := CELL * 8
 	var img := Image.create(span, span, false, Image.FORMAT_RGBA8)
-	var light := Color(0.90, 0.91, 0.94)
-	var dark := Color(0.82, 0.84, 0.89)
-	var grid := Color(0.60, 0.63, 0.70)
+	# Plain white cells with a thin grid, matching cicn_128 and a real
+	# emulator recording -- no alternating checkerboard in the original.
+	var cell_fill := Color(1, 1, 1)
+	var grid := Color(0, 0, 0)
 	var pad := int(CELL * 0.09)
 	var bsize := CELL - 2 * pad
 	var p1 := _load(BoardController.P1_SPRITE); p1.resize(bsize, bsize, Image.INTERPOLATE_NEAREST)
@@ -37,7 +38,7 @@ func render(ctl: BoardController) -> Image:
 		for c in range(8):
 			var x := c * CELL
 			var y := r * CELL
-			img.fill_rect(Rect2i(x, y, CELL, CELL), light if (r + c) % 2 == 0 else dark)
+			img.fill_rect(Rect2i(x, y, CELL, CELL), cell_fill)
 			_frame(img, x, y, CELL, grid, 1)
 			var key := Vector2i(r, c)
 			if ctl.selected != null and ctl.selected == key:

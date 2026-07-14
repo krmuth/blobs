@@ -11,7 +11,11 @@ const BoardController := preload("res://board_controller.gd")
 # pixel differences across all three, not duplicates -- shown while a blob is
 # selected. The separate 19-frame 3000-series is a DIFFERENT, confirmed-real
 # animation that plays once in the win screen, not on the board; see main.gd.
-const JIGGLE_FPS := 6.0
+# Speed measured from a real emulator recording: diffing every native frame
+# (~120fps) in the selected cell showed a consistent pixel-level change (a
+# subtle top/bottom squash-bounce) roughly every 87ms -- ~11.4fps, not the
+# 6fps first guessed here.
+const JIGGLE_FPS := 11.4
 
 signal tapped(r: int, c: int)
 
@@ -61,14 +65,16 @@ func _draw() -> void:
 	var cell: float = m["cell"]
 	var ox: float = m["ox"]
 	var oy: float = m["oy"]
-	var light := Color(0.90, 0.91, 0.94)
-	var dark := Color(0.82, 0.84, 0.89)
-	var grid := Color(0.60, 0.63, 0.70)
+	# Plain white cells with a thin grid, matching the decoded empty-cell
+	# sprite (cicn_128) and confirmed against an emulator recording -- the
+	# original never had an alternating checkerboard.
+	var cell_fill := Color(1, 1, 1)
+	var grid := Color(0, 0, 0)
 	for r in range(8):
 		for c in range(8):
 			var p := Vector2(ox + c * cell, oy + r * cell)
 			var rect := Rect2(p, Vector2(cell, cell))
-			draw_rect(rect, light if (r + c) % 2 == 0 else dark, true)
+			draw_rect(rect, cell_fill, true)
 			draw_rect(rect, grid, false, 1.0)
 			var key := Vector2i(r, c)
 			if controller.selected != null and controller.selected == key:

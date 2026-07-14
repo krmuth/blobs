@@ -14,17 +14,20 @@ const BlobsGame := preload("res://rules/blobs_rules.gd")
 const P1_SPRITE := "res://assets/sprites/cicn_200.png"
 const P2_SPRITE := "res://assets/sprites/cicn_300.png"
 
-# The 8 selectable colours' cicn base ids (each has 3 frames: base, base+1,
-# base+2 -- see CLAUDE.md's cicn inventory). 600 is excluded: those ids are
-# "Specials", not a player colour.
-const COLOR_BASES := [100, 200, 300, 400, 500, 700, 800, 900]
+# The 9 selectable colours' cicn base ids (each has 3 frames: base, base+1,
+# base+2 -- see CLAUDE.md's cicn inventory). 600 (purple, #9900ff) was
+# originally miscategorized here as "Specials" -- a real emulator recording
+# showed a purple-vs-orange game, and the manifest confirms 600-602 has the
+# exact same 3-frame/pixel-count structure as every other colour.
+const COLOR_BASES := [100, 200, 300, 400, 500, 600, 700, 800, 900]
 
 # Pairs too close in hue/lightness to tell apart at a glance -- measured as
 # Euclidean RGB distance between each colour's actual decoded pixels
 # (assets/sprites/manifest.json top_colors): yellow/orange (102.0),
 # red/orange (103.4), and gray/white (117.8) are far closer together than
-# every other pair (next closest is 193.1), so those three are excluded from
-# the random pairing. Symmetric entries so a simple .has() lookup works either way.
+# every other pair (next closest, blue/purple, is 161.3), so those three are
+# excluded from the random pairing. Symmetric entries so a simple .has()
+# lookup works either way.
 const LOW_CONTRAST_PAIRS := {
 	"100-500": true, "500-100": true,   # yellow/orange
 	"400-500": true, "500-400": true,   # red/orange
