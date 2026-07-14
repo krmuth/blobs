@@ -75,30 +75,30 @@ func test_ai_select_then_commit() -> void:
 	check(ctl.current() == 2, "turn passed to P2 after commit")
 	check(ctl.counts()[0] == 3, "board actually changed after commit")
 
-func test_colors_randomized_and_distinct() -> void:
-	var saw_non_default := false
-	for i in range(20):
-		var ctl := BoardController.new()
-		check(ctl.p1_color_base != ctl.p2_color_base, "P1/P2 colours are always distinct")
-		check(BoardController.COLOR_BASES.has(ctl.p1_color_base), "P1 colour is one of the 8 bases")
-		check(BoardController.COLOR_BASES.has(ctl.p2_color_base), "P2 colour is one of the 8 bases")
-		if ctl.p1_color_base != 200 or ctl.p2_color_base != 300:
-			saw_non_default = true
-	check(saw_non_default, "colours actually vary across games, not stuck on green/blue (20 tries)")
+func test_colors_default_purple_green_then_randomizes_on_restart() -> void:
+	# Fresh construction is deterministic -- purple vs green every time, not
+	# randomized. Randomization only kicks in from restart() ("New game").
+	for i in range(5):
+		var fresh := BoardController.new()
+		check(fresh.p1_color_base == 600, "P1 defaults to purple (600) on first load")
+		check(fresh.p2_color_base == 200, "P2 defaults to green (200) on first load")
 
 	var ctl := BoardController.new()
 	var before := [ctl.p1_color_base, ctl.p2_color_base]
 	var saw_change := false
 	for i in range(20):
 		ctl.restart()
+		check(ctl.p1_color_base != ctl.p2_color_base, "P1/P2 colours are always distinct")
+		check(BoardController.COLOR_BASES.has(ctl.p1_color_base), "P1 colour is one of the 9 bases")
+		check(BoardController.COLOR_BASES.has(ctl.p2_color_base), "P2 colour is one of the 9 bases")
 		if ctl.p1_color_base != before[0] or ctl.p2_color_base != before[1]:
 			saw_change = true
-			break
 	check(saw_change, "restart() re-randomizes colours (20 tries)")
 
 func test_colors_avoid_low_contrast_pairs() -> void:
+	var ctl := BoardController.new()
 	for i in range(200):
-		var ctl := BoardController.new()
+		ctl.restart()
 		var key := "%d-%d" % [ctl.p1_color_base, ctl.p2_color_base]
 		check(not BoardController.LOW_CONTRAST_PAIRS.has(key), "never pairs a low-contrast combo (got %s, try %d)" % [key, i])
 
@@ -151,7 +151,7 @@ func _initialize() -> void:
 	test_restart()
 	test_ai_turn()
 	test_ai_select_then_commit()
-	test_colors_randomized_and_distinct()
+	test_colors_default_purple_green_then_randomizes_on_restart()
 	test_colors_avoid_low_contrast_pairs()
 	test_undo_reverses_a_human_move()
 	test_undo_reverses_an_ai_move()

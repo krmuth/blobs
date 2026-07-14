@@ -1,83 +1,49 @@
 [gd_resource type="Theme" format=3]
 
 [ext_resource type="FontFile" path="res://assets/fonts/ChicagoFLF.ttf" id="1_e1x85"]
+[ext_resource type="Script" path="res://ui/pixel_corner_stylebox.gd" id="2_cjfk0"]
 
-[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_cjfk0"]
+[sub_resource type="StyleBox" id="StyleBox_vj6dk"]
+resource_local_to_scene = false
+resource_name = ""
 content_margin_left = 16.0
 content_margin_top = 16.0
 content_margin_right = 16.0
 content_margin_bottom = 16.0
+script = ExtResource("2_cjfk0")
 bg_color = Color(0.85, 0.85, 0.85, 1)
-border_width_left = 3
-border_width_top = 3
-border_width_right = 3
-border_width_bottom = 3
 border_color = Color(0.6, 0.6, 0.6, 1)
-corner_radius_top_left = 3
-corner_radius_top_right = 3
-corner_radius_bottom_right = 3
-corner_radius_bottom_left = 3
-corner_detail = 1
-anti_aliasing = false
 
-[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_vj6dk"]
+[sub_resource type="StyleBox" id="StyleBox_110ce"]
+resource_local_to_scene = false
+resource_name = ""
 content_margin_left = 16.0
 content_margin_top = 16.0
 content_margin_right = 16.0
 content_margin_bottom = 16.0
+script = ExtResource("2_cjfk0")
 bg_color = Color(0, 0, 0, 0)
 draw_center = false
-border_width_left = 3
-border_width_top = 3
-border_width_right = 3
-border_width_bottom = 3
-border_color = Color(0, 0, 0, 1)
-corner_radius_top_left = 5
-corner_radius_top_right = 5
-corner_radius_bottom_right = 5
-corner_radius_bottom_left = 5
-corner_detail = 1
-expand_margin_left = 4.0
-expand_margin_top = 4.0
-expand_margin_right = 4.0
-expand_margin_bottom = 4.0
-anti_aliasing = false
+expand_margin = 4.0
 
-[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_110ce"]
+[sub_resource type="StyleBox" id="StyleBox_05tig"]
+resource_local_to_scene = false
+resource_name = ""
 content_margin_left = 16.0
 content_margin_top = 16.0
 content_margin_right = 16.0
 content_margin_bottom = 16.0
-bg_color = Color(1, 1, 1, 1)
-border_width_left = 3
-border_width_top = 3
-border_width_right = 3
-border_width_bottom = 3
-border_color = Color(0, 0, 0, 1)
-corner_radius_top_left = 3
-corner_radius_top_right = 3
-corner_radius_bottom_right = 3
-corner_radius_bottom_left = 3
-corner_detail = 1
-anti_aliasing = false
+script = ExtResource("2_cjfk0")
 
-[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_05tig"]
+[sub_resource type="StyleBox" id="StyleBox_1rmny"]
+resource_local_to_scene = false
+resource_name = ""
 content_margin_left = 16.0
 content_margin_top = 16.0
 content_margin_right = 16.0
 content_margin_bottom = 16.0
+script = ExtResource("2_cjfk0")
 bg_color = Color(0, 0, 0, 1)
-border_width_left = 3
-border_width_top = 3
-border_width_right = 3
-border_width_bottom = 3
-border_color = Color(0, 0, 0, 1)
-corner_radius_top_left = 3
-corner_radius_top_right = 3
-corner_radius_bottom_right = 3
-corner_radius_bottom_left = 3
-corner_detail = 1
-anti_aliasing = false
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_e1x85"]
 bg_color = Color(0, 0, 0, 1)
@@ -110,11 +76,11 @@ Button/colors/font_hover_color = Color(0, 0, 0, 1)
 Button/colors/font_pressed_color = Color(1, 1, 1, 1)
 Button/font_sizes/font_size = 20
 Button/fonts/font = ExtResource("1_e1x85")
-Button/styles/disabled = SubResource("StyleBoxFlat_cjfk0")
-Button/styles/focus = SubResource("StyleBoxFlat_vj6dk")
-Button/styles/hover = SubResource("StyleBoxFlat_110ce")
-Button/styles/normal = SubResource("StyleBoxFlat_110ce")
-Button/styles/pressed = SubResource("StyleBoxFlat_05tig")
+Button/styles/disabled = SubResource("StyleBox_vj6dk")
+Button/styles/focus = SubResource("StyleBox_110ce")
+Button/styles/hover = SubResource("StyleBox_05tig")
+Button/styles/normal = SubResource("StyleBox_05tig")
+Button/styles/pressed = SubResource("StyleBox_1rmny")
 PopupMenu/colors/font_accelerator_color = Color(0.3, 0.3, 0.3, 1)
 PopupMenu/colors/font_color = Color(0, 0, 0, 1)
 PopupMenu/colors/font_disabled_color = Color(0.55, 0.55, 0.55, 1)

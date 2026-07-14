@@ -95,22 +95,24 @@ script = ExtResource("6_tlysb")
 [node name="Banner" parent="SafeArea/Root/ScoresRow/P2Score" index="0"]
 texture = ExtResource("10_p2banner")
 
-[node name="Controls" type="HBoxContainer" parent="SafeArea/Root" unique_id=788170708]
+[node name="ControlsMargin" type="MarginContainer" parent="SafeArea/Root" unique_id=1000000004]
 layout_mode = 2
-theme_override_constants/separation = 10
+theme_override_constants/margin_left = 20
+theme_override_constants/margin_right = 20
+
+[node name="Controls" type="HBoxContainer" parent="SafeArea/Root/ControlsMargin" unique_id=788170708]
+layout_mode = 2
+theme_override_constants/separation = 24
 alignment = 1
 
-[node name="NewGameButton" type="Button" parent="SafeArea/Root/Controls" unique_id=2056641421]
+[node name="NewGameButton" type="Button" parent="SafeArea/Root/ControlsMargin/Controls" unique_id=2056641421]
 layout_mode = 2
+size_flags_horizontal = 3
 text = "New game"
 
-[node name="UndoButton" type="Button" parent="SafeArea/Root/Controls" unique_id=629731654]
+[node name="PlayersMenu" type="MenuButton" parent="SafeArea/Root/ControlsMargin/Controls" unique_id=1862902310]
 layout_mode = 2
-disabled = true
-text = "Undo"
-
-[node name="PlayersMenu" type="MenuButton" parent="SafeArea/Root/Controls" unique_id=1862902310]
-layout_mode = 2
+size_flags_horizontal = 3
 text = "Players"
 flat = false
 item_count = 5
@@ -175,18 +177,18 @@ theme_override_constants/margin_bottom = 16
 layout_mode = 2
 theme_override_constants/separation = 10
 
-[node name="Celebration" type="TextureRect" parent="SafeArea/WinPopup/CenterContainer/WindowPanel/WindowVBox/ContentMargin/ContentVBox" unique_id=1631751859]
-visible = false
-texture_filter = 1
-custom_minimum_size = Vector2(0, 96)
-layout_mode = 2
-expand_mode = 1
-stretch_mode = 5
-
 [node name="WinnerBanner" type="TextureRect" parent="SafeArea/WinPopup/CenterContainer/WindowPanel/WindowVBox/ContentMargin/ContentVBox" unique_id=1977637514]
 visible = false
 texture_filter = 1
 custom_minimum_size = Vector2(0, 48)
+layout_mode = 2
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Celebration" type="TextureRect" parent="SafeArea/WinPopup/CenterContainer/WindowPanel/WindowVBox/ContentMargin/ContentVBox" unique_id=1631751859]
+visible = false
+texture_filter = 1
+custom_minimum_size = Vector2(0, 96)
 layout_mode = 2
 expand_mode = 1
 stretch_mode = 5

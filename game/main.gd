@@ -33,6 +33,10 @@ const AI_SELECT_PAUSE := 0.5
 # win dialog after the OK click (a GetCIcon/PlotCIcon/DisposeCIcon loop
 # incrementing a resource ID from 3001 through 3018) -- not, as first assumed,
 # an unused/unfinished asset, and not something that ever played on the board.
+# The original played it once (idle -> ... -> puddle) and stopped; this
+# remake instead loops it as a ping-pong (melt down, bob back up to whole,
+# repeat) for as long as the win popup stays open -- an invented embellishment
+# on top of the recovered asset, not itself recovered behaviour.
 const CELEBRATION_FRAME_START := 3001
 const CELEBRATION_FRAME_END := 3018
 const CELEBRATION_FPS := 12.0
@@ -41,8 +45,7 @@ const CELEBRATION_FPS := 12.0
 @onready var logo_margin: MarginContainer = $SafeArea/Root/LogoMargin
 @onready var p1_score = $SafeArea/Root/ScoresRow/P1Score
 @onready var p2_score = $SafeArea/Root/ScoresRow/P2Score
-@onready var undo_button: Button = $SafeArea/Root/Controls/UndoButton
-@onready var players_menu: MenuButton = $SafeArea/Root/Controls/PlayersMenu
+@onready var players_menu: MenuButton = $SafeArea/Root/ControlsMargin/Controls/PlayersMenu
 @onready var view = $SafeArea/Root/BoardArea/BoardView
 @onready var safe_area: MarginContainer = $SafeArea
 @onready var sfx_player: AudioStreamPlayer = $SfxPlayer
@@ -92,11 +95,10 @@ func _ready() -> void:
 			_celebration_frames.append(_load_tex("res://assets/sprites/cicn_%d.png" % i))
 
 	cool_button.pressed.connect(_on_cool_pressed)
-	undo_button.pressed.connect(_on_undo)
 	players_menu.get_popup().id_pressed.connect(_on_players_menu_selected)
 	# NewGameButton isn't held as a member (nothing else needs to reference
 	# it), so it's grabbed once here just to connect its signal.
-	($SafeArea/Root/Controls/NewGameButton as Button).pressed.connect(_on_restart)
+	($SafeArea/Root/ControlsMargin/Controls/NewGameButton as Button).pressed.connect(_on_restart)
 
 	_update_color_icons()
 	_refresh()
@@ -248,17 +250,6 @@ func _on_tapped(r: int, c: int) -> void:
 		_refresh()
 		_maybe_start_ai_turn()
 
-# Disabled while the AI is mid-turn (searching, or jiggling before its move
-# commits) to avoid undoing out from under an in-flight AI move.
-func _on_undo() -> void:
-	if ai_thinking:
-		return
-	if controller.undo_last_move():
-		_celebrating = false
-		win_popup.visible = false
-		view.queue_redraw()
-		_refresh()
-
 func _on_restart() -> void:
 	controller.restart()
 	view.reload_colors()
@@ -275,16 +266,20 @@ func _process(delta: float) -> void:
 	if not _celebrating or _celebration_frames.is_empty():
 		return
 	_celebration_t += delta
-	var idx := int(_celebration_t * CELEBRATION_FPS)
-	if idx >= _celebration_frames.size():
-		idx = _celebration_frames.size() - 1
-		_celebrating = false  # settle on the final ("puddle") frame
+	var n := _celebration_frames.size()
+	# Ping-pong through the frames (0..n-1..0..n-1...) instead of stopping at
+	# the end, so it melts down then bobs back up to whole, repeating for as
+	# long as the popup stays open. A full down-and-up cycle is 2*(n-1) frame
+	# steps (n-1 to melt, n-1 more to reform).
+	var cycle := 2 * (n - 1)
+	var step := int(_celebration_t * CELEBRATION_FPS) % cycle
+	var idx := step if step < n else cycle - step
 	celebration.texture = _celebration_frames[idx]
 
 # A short pause before the AI replies so the human's move is visibly drawn
 # first (a synchronous search would otherwise freeze the frame mid-tap).
-# Also flips ai_thinking, which _refresh() uses to keep Undo disabled while
-# a search is in flight -- on Hard the search can take up to ~2s.
+# Also flips ai_thinking, which triggers a _refresh() on each transition --
+# on Hard the search can take up to ~2s.
 func _maybe_start_ai_turn() -> void:
 	var thinking_next := ai != null and not controller.is_over() and controller.current() == AI_PLAYER
 	if ai_thinking != thinking_next:
@@ -312,7 +307,6 @@ func _commit_ai_move() -> void:
 	_maybe_start_ai_turn()  # the pass rule can hand the AI a second move in a row
 
 func _refresh() -> void:
-	undo_button.disabled = ai_thinking or not controller.can_undo()
 	var c := controller.counts()
 	p1_score.set_score(c[0])
 	p2_score.set_score(c[1])

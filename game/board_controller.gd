@@ -37,13 +37,14 @@ const LOW_CONTRAST_PAIRS := {
 var game
 var selected               # Vector2i(row, col) or null
 var targets: Dictionary = {}   # Vector2i(dst) -> "clone" | "jump"
-var p1_color_base := 200   # green
-var p2_color_base := 300   # blue
+var p1_color_base := 600   # purple -- fixed default on first load, not randomized
+var p2_color_base := 200   # green
 
 func _init() -> void:
 	game = BlobsGame.new()
 	selected = null
-	_randomize_colors()
+	# Colours stay purple/green on first load -- randomization only kicks in
+	# from "New game" onward (restart(), below).
 
 func _randomize_colors() -> void:
 	var bases := COLOR_BASES.duplicate()

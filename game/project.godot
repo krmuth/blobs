@@ -34,3 +34,17 @@ window/size/viewport_height=844
 ; No visible effect on desktop -- only a real handheld OS honors this.
 ; Wired anyway rather than skipped, same as this project's haptics handling.
 window/handheld/orientation="portrait"
+
+[rendering]
+
+; Without this, canvas_items/expand stretch scaling to a non-integer factor
+; (any real window size that isn't an exact multiple of the 390x844 base)
+; lands vector draw calls on fractional pixel coordinates, which the
+; rasterizer blends/antialiases regardless of any per-draw antialiased=false
+; flag -- confirmed by rendering through an actual stretched root Viewport
+; (not the 1:1 SubViewport tests used everywhere else this session) at
+; 500x1000, which visibly softened PixelCornerStyleBox's hard pixel-stepped
+; button corners into a diagonal-looking blend. Snapping vertices to the
+; pixel grid keeps them crisp at any window size.
+2d/snap/snap_2d_vertices_to_pixel=true
+2d/snap/snap_2d_transforms_to_pixel=true

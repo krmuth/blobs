@@ -25,15 +25,27 @@ const BoardController := preload("res://board_controller.gd")
 # 6fps first guessed here.
 const JIGGLE_FPS := 11.4
 
+# Blob sprite size as a fraction of its cell -- 1.0 minus 2x this padding.
+const BLOB_PAD_RATIO := 0.04
+
+# cicn_128's actual border: sampled directly from the decoded PNG -- col 0 is
+# solid black, col 1 is gray, col 2 is already alpha-0 (transparent interior
+# starts there). Used as the nine-patch margin so the border stays this
+# native width regardless of how large a cell is stretched.
+const CELL_BORDER_PX := 2.0
+
 signal tapped(r: int, c: int)
 
 var controller                 # set by main.gd
 var _tex_p1_frames: Array[Texture2D] = []
 var _tex_p2_frames: Array[Texture2D] = []
+var _tex_cell: Texture2D
 var _jiggle_t := 0.0
 
 func _ready() -> void:
 	resized.connect(queue_redraw)
+	if DisplayServer.get_name() != "headless":
+		_tex_cell = _load_tex("res://assets/sprites/cicn_128.png")
 	reload_colors()
 
 # (Re)loads each player's 3 jiggle frames from the controller's current
@@ -78,17 +90,28 @@ func _draw() -> void:
 	var cell: float = m["cell"]
 	var ox: float = m["ox"]
 	var oy: float = m["oy"]
-	# Plain white cells with a thin grid, matching the decoded empty-cell
-	# sprite (cicn_128) and confirmed against an emulator recording -- the
-	# original never had an alternating checkerboard.
-	var cell_fill := Color(1, 1, 1)
-	var grid := Color(0, 0, 0)
+	# Each cell is the actual decoded empty-cell sprite (cicn_128), not a
+	# hand-drawn flat black line -- its real pixels are a two-tone bevel (a
+	# 1px black outer line, then a 1px gray inner line, confirmed by sampling
+	# the decoded PNG directly) around a transparent center, letting the
+	# white Background show through. Hand-drawing a single flat black line
+	# was a plausible-looking invention, not what the original actually
+	# rendered. Drawn as a nine-patch (CELL_BORDER_PX fixed at each edge,
+	# only the transparent middle stretches) rather than a plain stretched
+	# blit -- a cell is much bigger than the sprite's native 36x36, and a
+	# plain stretch scales the border pixels up right along with it, making
+	# the grid look thick/blurry instead of a crisp, constant-width line.
 	for r in range(8):
 		for c in range(8):
 			var p := Vector2(ox + c * cell, oy + r * cell)
 			var rect := Rect2(p, Vector2(cell, cell))
-			draw_rect(rect, cell_fill, true)
-			draw_rect(rect, grid, false, 1.0)
+			if _tex_cell != null:
+				RenderingServer.canvas_item_add_nine_patch(
+					get_canvas_item(), rect, Rect2(Vector2.ZERO, _tex_cell.get_size()),
+					_tex_cell.get_rid(), Vector2(CELL_BORDER_PX, CELL_BORDER_PX),
+					Vector2(CELL_BORDER_PX, CELL_BORDER_PX))
+			else:
+				draw_rect(rect, Color(1, 1, 1), true)
 			var key := Vector2i(r, c)
 			if editor_preview:
 				_draw_preview_piece(key, p, cell)
@@ -105,7 +128,7 @@ func _draw() -> void:
 						idx = int(_jiggle_t * JIGGLE_FPS) % 3
 					tex = frames[idx]
 				if tex != null:
-					var pad := cell * 0.08
+					var pad := cell * BLOB_PAD_RATIO
 					draw_texture_rect(tex, Rect2(p + Vector2(pad, pad), Vector2(cell - 2 * pad, cell - 2 * pad)), false)
 
 # Editor-only placeholder: no live controller/textures exist at design time,
@@ -116,7 +139,7 @@ func _draw_preview_piece(key: Vector2i, p: Vector2, cell: float) -> void:
 	if not _PREVIEW_CORNERS.has(key):
 		return
 	var color := Color(0.2, 0.7, 0.2) if _PREVIEW_CORNERS[key] == 1 else Color(0.2, 0.4, 0.9)
-	draw_circle(p + Vector2(cell, cell) / 2.0, cell * 0.4, color)
+	draw_circle(p + Vector2(cell, cell) / 2.0, cell * (0.5 - BLOB_PAD_RATIO), color)
 
 func _gui_input(event: InputEvent) -> void:
 	if Engine.is_editor_hint():
