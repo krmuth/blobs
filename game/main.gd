@@ -143,6 +143,11 @@ func _apply_safe_area() -> void:
 # node's own post-layout size to avoid a circular measure-then-layout
 # dependency: the viewport width (minus the safe-area and LogoMargin insets)
 # is known up front, so it's used directly rather than reading it back.
+# This only runs at actual runtime (main.gd isn't @tool), so Logo also has a
+# baked custom_minimum_size in main.tscn as a design-time fallback -- without
+# it the logo is invisible in the editor's plain 2D canvas (correct at
+# runtime, since this always overwrites it once the real viewport width is
+# known) -- same reasoning as score_display.tscn's placeholder ColorIcon/digit.
 func _apply_logo_size() -> void:
 	if logo.texture == null:
 		return

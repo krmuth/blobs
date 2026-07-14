@@ -43,6 +43,7 @@ theme_override_constants/margin_right = 6
 
 [node name="Logo" type="TextureRect" parent="SafeArea/Root/LogoMargin" unique_id=462781618]
 texture_filter = 1
+custom_minimum_size = Vector2(0, 178)
 layout_mode = 2
 texture = ExtResource("5_logo")
 expand_mode = 1
