@@ -6,6 +6,13 @@
 #
 # Node structure (banner size, spacing, colour-icon size) lives in
 # score_display.tscn -- open it in the editor to adjust those directly.
+# The banner texture is a fixed per-instance scene resource (P1/P2 always use
+# their own pict_129/130, never randomized) set directly on main.tscn's
+# P1Score/P2Score overrides, not loaded by this script -- so it's visible at
+# design time without needing Play. ColorIcon/DigitsRow *do* still need a
+# script (their content is randomized/live), but score_display.tscn gives
+# them design-time placeholder content too (see set_color_icon/set_score
+# below, which just replace that placeholder at runtime).
 # digit_scale below is exported so the one runtime-computed size (digit
 # glyphs are (re)created per score) is still adjustable from the Inspector
 # without touching code.
@@ -15,7 +22,6 @@ const DIGIT_COUNT := 10
 
 @export var digit_scale: float = 1.8
 
-@onready var banner: TextureRect = $Banner
 @onready var digits_row: HBoxContainer = $ScoreRow/DigitsRow
 @onready var color_icon: TextureRect = $ScoreRow/ColorIcon
 
@@ -31,10 +37,6 @@ func _load_tex(path: String) -> Texture2D:
 	if img.load(path) != OK:
 		return null
 	return ImageTexture.create_from_image(img)
-
-func set_banner(path: String) -> void:
-	if DisplayServer.get_name() != "headless":
-		banner.texture = _load_tex(path)
 
 # Static icon of the player's current colour (e.g. res://assets/sprites/cicn_600.png
 # for purple) -- re-call whenever colours are randomized (BoardController.restart()).

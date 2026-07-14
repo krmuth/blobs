@@ -45,7 +45,6 @@ const CELEBRATION_FPS := 12.0
 @onready var cool_button: Button = $Root/CoolRow/CoolButton
 @onready var undo_button: Button = $Root/Controls/UndoButton
 @onready var players_menu: MenuButton = $Root/Controls/PlayersMenu
-@onready var logo: TextureRect = $Root/Logo
 @onready var view = $Root/Content/BoardArea/BoardView
 @onready var sfx_player: AudioStreamPlayer = $SfxPlayer
 
@@ -71,10 +70,11 @@ func _ready() -> void:
 	view.queue_redraw()
 	view.tapped.connect(_on_tapped)
 
+	# Logo and each score panel's banner are fixed scene resources set directly
+	# in main.tscn (visible at design time, no Play needed) -- only the truly
+	# dynamic textures (win banner choice, celebration, colours, live score)
+	# are loaded here.
 	if DisplayServer.get_name() != "headless":
-		logo.texture = _load_tex("res://assets/backgrounds/pict_132.png")
-		p1_score.set_banner("res://assets/backgrounds/pict_129.png")
-		p2_score.set_banner("res://assets/backgrounds/pict_130.png")
 		_tex_p1_wins = _load_tex("res://assets/backgrounds/pict_600.png")
 		_tex_p2_wins = _load_tex("res://assets/backgrounds/pict_601.png")
 		for i in range(CELEBRATION_FRAME_START, CELEBRATION_FRAME_END + 1):

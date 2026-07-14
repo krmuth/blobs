@@ -2,6 +2,14 @@
 # (row, col). Responsive: the board is recomputed from the control's size every
 # draw, so it fits any screen (the fix for the beta's fixed-size window). All
 # game logic lives in the controller; this node only renders and forwards taps.
+#
+# @tool so _draw() also runs in the editor's design-time 2D view (it normally
+# wouldn't -- Godot only calls _draw()/_ready() for @tool scripts). Without a
+# real controller (only set by main.gd at actual runtime, which doesn't run in
+# the plain editor canvas) there's nothing real to draw, so _draw() falls back
+# to a static four-corner preview -- just enough to judge the board's size and
+# proportions while editing, not real game state.
+@tool
 extends Control
 
 const BoardController := preload("res://board_controller.gd")
@@ -57,8 +65,14 @@ func _metrics() -> Dictionary:
 	var span: float = cell * 8.0
 	return {"cell": cell, "ox": (size.x - span) / 2.0, "oy": (size.y - span) / 2.0}
 
+const _PREVIEW_CORNERS := {
+	Vector2i(0, 0): 1, Vector2i(7, 7): 1,
+	Vector2i(0, 7): 2, Vector2i(7, 0): 2,
+}
+
 func _draw() -> void:
-	if controller == null:
+	var editor_preview := controller == null and Engine.is_editor_hint()
+	if controller == null and not editor_preview:
 		return
 	var m := _metrics()
 	var cell: float = m["cell"]
@@ -76,6 +90,9 @@ func _draw() -> void:
 			draw_rect(rect, cell_fill, true)
 			draw_rect(rect, grid, false, 1.0)
 			var key := Vector2i(r, c)
+			if editor_preview:
+				_draw_preview_piece(key, p, cell)
+				continue
 			if controller.selected != null and controller.selected == key:
 				draw_rect(rect.grow(-2.0), Color(1, 0.85, 0.2), false, 3.0)
 			var v: int = controller.cell(r, c)
@@ -91,7 +108,19 @@ func _draw() -> void:
 					var pad := cell * 0.08
 					draw_texture_rect(tex, Rect2(p + Vector2(pad, pad), Vector2(cell - 2 * pad, cell - 2 * pad)), false)
 
+# Editor-only placeholder: no live controller/textures exist at design time,
+# so this just draws flat-coloured circles at the fixed four-corner opening
+# (real colours are randomized per game, chosen only at runtime) -- enough to
+# judge the board's size/spacing while editing, not accurate game state.
+func _draw_preview_piece(key: Vector2i, p: Vector2, cell: float) -> void:
+	if not _PREVIEW_CORNERS.has(key):
+		return
+	var color := Color(0.2, 0.7, 0.2) if _PREVIEW_CORNERS[key] == 1 else Color(0.2, 0.4, 0.9)
+	draw_circle(p + Vector2(cell, cell) / 2.0, cell * 0.4, color)
+
 func _gui_input(event: InputEvent) -> void:
+	if Engine.is_editor_hint():
+		return
 	var pos
 	if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
 		pos = event.position
