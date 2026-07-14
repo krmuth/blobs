@@ -203,3 +203,5 @@ layout_mode = 2
 text = "Cool!"
 
 [node name="SfxPlayer" type="AudioStreamPlayer" parent="." unique_id=1763642165]
+
+[node name="CelebrationSfxPlayer" type="AudioStreamPlayer" parent="." unique_id=1000000005]

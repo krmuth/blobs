@@ -161,6 +161,27 @@ func last_move_kind() -> String:
 func last_capture_count() -> int:
 	return _history.back()["captured"].size() if not _history.is_empty() else 0
 
+# Ordered (row-major NW->N->NE->W->E->SW->S->SE, same order _capture() built
+# it in) list of cells the last move flipped -- lets the UI stage the
+# capture "wave" effect confirmed from a real emulator recording (see
+# CLAUDE.md's Juice section): the original animates this exact scan order at
+# a fixed per-slot cadence, not a distance-from-landing wave as it first
+# looked like from a distance.
+func last_captured_cells() -> Array:
+	return _history.back()["captured"] if not _history.is_empty() else []
+
+func last_landing_cell() -> Vector2i:
+	if _history.is_empty():
+		return Vector2i(-1, -1)
+	var m = _history.back()["move"]
+	return Vector2i(m.dr, m.dc)
+
+# The colour captured cells held immediately before the last move flipped
+# them -- always the mover's opponent, since _capture() only ever flips
+# opponent cells.
+func last_captured_from() -> int:
+	return other(_history.back()["prev"]) if not _history.is_empty() else EMPTY
+
 func undo() -> void:
 	var rec = _history.pop_back()
 	var m = rec["move"]

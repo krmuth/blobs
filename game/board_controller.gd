@@ -63,6 +63,9 @@ func result(): return game.result()
 func cell(r: int, c: int) -> int: return game.get_cell(r, c)
 func last_move_kind() -> String: return game.last_move_kind()
 func last_capture_count() -> int: return game.last_capture_count()
+func last_captured_cells() -> Array: return game.last_captured_cells()
+func last_landing_cell() -> Vector2i: return game.last_landing_cell()
+func last_captured_from() -> int: return game.last_captured_from()
 
 func _recompute_targets() -> void:
 	targets.clear()

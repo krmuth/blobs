@@ -31,6 +31,43 @@ static func _tone(freq: float, duration: float, amp: float = 0.5, wave: String =
 		bytes.encode_s16(i * 2, sample)
 	return bytes
 
+# Like _tone() but glides from freq_start to freq_end over the duration, with
+# an optional vibrato wobble (a sine LFO added to the instantaneous
+# frequency) -- used for the "funny melt" cue, a cartoon slide-whistle
+# descent rather than a flat tone. Frequency is integrated into phase per
+# sample (phase_acc += freq*dt) since it changes continuously, unlike
+# _tone()'s single fixed freq*t.
+static func _sweep(freq_start: float, freq_end: float, duration: float, amp: float = 0.5,
+		wave: String = "sine", vibrato_hz: float = 0.0, vibrato_depth: float = 0.0) -> PackedByteArray:
+	var n := int(SAMPLE_RATE * duration)
+	var bytes := PackedByteArray()
+	bytes.resize(n * 2)
+	var fade_start := duration * 0.8
+	var phase_acc := 0.0
+	for i in range(n):
+		var t := float(i) / SAMPLE_RATE
+		var dt := 1.0 / SAMPLE_RATE
+		var progress: float = t / duration
+		var freq: float = lerpf(freq_start, freq_end, progress)
+		if vibrato_hz > 0.0:
+			freq += sin(TAU * vibrato_hz * t) * vibrato_depth
+		phase_acc += freq * dt
+		var phase: float = phase_acc - floor(phase_acc)
+		var envelope := 1.0
+		if t > fade_start:
+			envelope = 1.0 - (t - fade_start) / (duration - fade_start)
+		var v := 0.0
+		match wave:
+			"sine":
+				v = sin(TAU * phase)
+			"square":
+				v = 1.0 if phase < 0.5 else -1.0
+			"triangle":
+				v = 4.0 * absf(phase - 0.5) - 1.0
+		var sample := int(clampf(v * amp * envelope, -1.0, 1.0) * 32767.0)
+		bytes.encode_s16(i * 2, sample)
+	return bytes
+
 static func _make_stream(bytes: PackedByteArray) -> AudioStreamWAV:
 	var s := AudioStreamWAV.new()
 	s.format = AudioStreamWAV.FORMAT_16_BITS
@@ -57,3 +94,8 @@ static func win() -> AudioStreamWAV:
 
 static func tie() -> AudioStreamWAV:
 	return _make_stream(_tone(330.0, 0.25, 0.35, "triangle"))
+
+# A funny cartoon "melt" -- a descending slide-whistle glissando with a
+# wobble (vibrato), played once alongside the win celebration's slow melt.
+static func melt() -> AudioStreamWAV:
+	return _make_stream(_sweep(700.0, 90.0, 1.4, 0.4, "triangle", 6.0, 18.0))

@@ -6,11 +6,14 @@ extends Control
 
 signal finished
 
-const DURATION := 0.18
+# Reverted from a brief speed-up attempt (0.13/0.035) -- the author felt that
+# read too fast and asked for it back close to the original feel, plus a
+# touch slower still.
+const DURATION := 0.2
 # The authentic effect draws several nested rects per frame, not just one --
 # staggering their interpolation gives that "concentric rings" look cheaply.
 const RING_COUNT := 4
-const RING_STAGGER := 0.05
+const RING_STAGGER := 0.055
 const LINE_WIDTH := 2.0
 
 var _start_rect := Rect2()

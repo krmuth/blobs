@@ -103,6 +103,34 @@ func test_capture() -> void:
 	check(g2.last_move_kind() == BlobsGame.CLONE, "last_move_kind reports the clone")
 	check(g2.last_capture_count() == 0, "last_capture_count 0 when nothing was captured")
 
+func test_capture_wave_queries() -> void:
+	_section = "capture-wave-queries"
+	# Same board as test_capture()'s first case: landing at (3,3), a full
+	# ring of P2 neighbours captured -- confirms last_captured_cells() comes
+	# back in the exact row-major NW->N->NE->W->E->SW->S->SE scan order a
+	# real emulator recording showed the capture wave animates in (see
+	# CLAUDE.md's Juice section), and the new landing/from queries.
+	var g := blank(BlobsGame.P1)
+	g.set_cell(3, 1, BlobsGame.P1)
+	var ring := [[2, 2], [2, 3], [2, 4], [3, 2], [3, 4], [4, 2], [4, 3], [4, 4]]
+	for p in ring:
+		g.set_cell(p[0], p[1], BlobsGame.P2)
+	g.apply(BlobsGame.Move.new(3, 1, 3, 3))
+	var expected: Array = []
+	for p in ring:
+		expected.append(Vector2i(p[0], p[1]))
+	check(g.last_captured_cells() == expected, "last_captured_cells is in row-major scan order")
+	check(g.last_landing_cell() == Vector2i(3, 3), "last_landing_cell reports the move's destination")
+	check(g.last_captured_from() == BlobsGame.P2, "last_captured_from reports the side that lost cells")
+
+	var g2 := blank(BlobsGame.P1)
+	g2.set_cell(0, 0, BlobsGame.P1)
+	check(g2.last_captured_cells() == [], "last_captured_cells empty before any move")
+	check(g2.last_landing_cell() == Vector2i(-1, -1), "last_landing_cell sentinel before any move")
+	g2.apply(BlobsGame.Move.new(0, 0, 0, 1))  # clone, nothing to capture nearby
+	check(g2.last_captured_cells() == [], "last_captured_cells empty when nothing was captured")
+	check(g2.last_landing_cell() == Vector2i(0, 1), "last_landing_cell still reports the destination with no capture")
+
 func test_edge_clamp() -> void:
 	_section = "edge-clamp"
 	var g := blank(BlobsGame.P1)
@@ -213,6 +241,7 @@ func _initialize() -> void:
 	test_opening()
 	test_clone_and_jump()
 	test_capture()
+	test_capture_wave_queries()
 	test_edge_clamp()
 	test_pass_and_no_move()
 	test_game_over_and_results()

@@ -34,6 +34,23 @@ const BLOB_PAD_RATIO := 0.04
 # native width regardless of how large a cell is stretched.
 const CELL_BORDER_PX := 2.0
 
+# Capture "wave": the original flips a captured 3x3 neighbourhood one cell at
+# a time in a fixed row-major scan (NW,N,NE,W,center,E,SW,S,SE -- clamped at
+# board edges), not the distance-from-landing wave it first looked like.
+# Confirmed by frame-by-frame diffing two real captures in an emulator
+# recording (see CLAUDE.md's Juice section): consecutive scan slots are
+# ~67ms apart (measured 65-67ms per step across both captures), including
+# slots that produce no visible change (the landing cell itself, or a
+# neighbour that didn't need flipping) -- which is why the gap between two
+# visible flips sometimes doubles. CAPTURE_WAVE_SLOT_SEC replicates that
+# fixed per-slot cadence pattern, but deliberately faster than the measured
+# ~67ms/slot (1/15s) -- the author felt the historically-accurate speed read
+# as sluggish next to the rest of the game's pacing (e.g. the AI's own
+# move/jiggle timing), so this is a knowing departure from the recovered
+# cadence for game feel, not a re-measurement. Tuned down twice so far
+# (1/15 -> 1/25 -> 1/45) after live feedback that it still read as slow.
+const CAPTURE_WAVE_SLOT_SEC := 1.0 / 45.0
+
 signal tapped(r: int, c: int)
 
 var controller                 # set by main.gd
@@ -41,6 +58,12 @@ var _tex_p1_frames: Array[Texture2D] = []
 var _tex_p2_frames: Array[Texture2D] = []
 var _tex_cell: Texture2D
 var _jiggle_t := 0.0
+
+var _wave_captured: Dictionary = {}   # Vector2i -> true, cells this wave will flip
+var _wave_scan: Array = []            # full in-bounds 3x3 scan order around the landing cell
+var _wave_old_owner := 0              # colour to show for not-yet-revealed captured cells
+var _wave_t := 0.0
+var _wave_active := false
 
 func _ready() -> void:
 	resized.connect(queue_redraw)
@@ -60,9 +83,34 @@ func reload_colors() -> void:
 		_tex_p1_frames.append(_load_tex("res://assets/sprites/cicn_%d.png" % (controller.p1_color_base + i)))
 		_tex_p2_frames.append(_load_tex("res://assets/sprites/cicn_%d.png" % (controller.p2_color_base + i)))
 
+# Starts the capture wave after a move that flipped >=1 cell. landing is the
+# move's destination cell; captured_cells is last_captured_cells() (already
+# in the right row-major scan order); old_owner is last_captured_from().
+func start_capture_wave(landing: Vector2i, captured_cells: Array, old_owner: int) -> void:
+	_wave_captured.clear()
+	for cell in captured_cells:
+		_wave_captured[cell] = true
+	_wave_scan.clear()
+	for dr in range(-1, 2):
+		for dc in range(-1, 2):
+			var r := landing.x + dr
+			var c := landing.y + dc
+			if r >= 0 and r < 8 and c >= 0 and c < 8:
+				_wave_scan.append(Vector2i(r, c))
+	_wave_old_owner = old_owner
+	_wave_t = 0.0
+	_wave_active = not _wave_captured.is_empty()
+	queue_redraw()
+
 func _process(delta: float) -> void:
 	if controller != null and controller.selected != null:
 		_jiggle_t += delta
+		queue_redraw()
+	if _wave_active:
+		_wave_t += delta
+		if int(_wave_t / CAPTURE_WAVE_SLOT_SEC) >= _wave_scan.size():
+			_wave_active = false
+			_wave_captured.clear()
 		queue_redraw()
 
 func _load_tex(path: String) -> Texture2D:
@@ -119,6 +167,10 @@ func _draw() -> void:
 			if controller.selected != null and controller.selected == key:
 				draw_rect(rect.grow(-2.0), Color(1, 0.85, 0.2), false, 3.0)
 			var v: int = controller.cell(r, c)
+			if _wave_active and _wave_captured.has(key):
+				var slots_elapsed := int(_wave_t / CAPTURE_WAVE_SLOT_SEC)
+				if _wave_scan.find(key) >= slots_elapsed:
+					v = _wave_old_owner
 			if v != 0:
 				var frames := _tex_p1_frames if v == 1 else _tex_p2_frames
 				var tex: Texture2D = null

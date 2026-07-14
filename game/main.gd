@@ -33,13 +33,21 @@ const AI_SELECT_PAUSE := 0.5
 # win dialog after the OK click (a GetCIcon/PlotCIcon/DisposeCIcon loop
 # incrementing a resource ID from 3001 through 3018) -- not, as first assumed,
 # an unused/unfinished asset, and not something that ever played on the board.
-# The original played it once (idle -> ... -> puddle) and stopped; this
-# remake instead loops it as a ping-pong (melt down, bob back up to whole,
-# repeat) for as long as the win popup stays open -- an invented embellishment
-# on top of the recovered asset, not itself recovered behaviour.
+# This remake plays it once, slowly (0->n-1, no loop/reconstitute/bounce --
+# earlier embellishments the author tried and then asked to drop for a
+# simpler "just melt" read), and freezes on the final puddle frame, matching
+# the original's actual once-only behaviour. A synthesized "melt" sound
+# (Sfx.melt(), audio/sfx.gd) plays alongside it on celebration_sfx_player --
+# new audio, same reasoning as every other sound in this file (the original
+# shipped with zero snd resources).
 const CELEBRATION_FRAME_START := 3001
 const CELEBRATION_FRAME_END := 3018
-const CELEBRATION_FPS := 12.0
+# The melt sound was firing the instant the popup appeared, ahead of any
+# visible melting (frame 0 is the whole, unmelted blob) -- a brief delay lets
+# the visual start noticeably melting first, so the sound reads as caused by
+# it rather than preceding it.
+const CELEBRATION_SFX_DELAY := 0.25
+const CELEBRATION_FPS := 5.0
 
 @onready var logo: TextureRect = $SafeArea/Root/LogoMargin/Logo
 @onready var logo_margin: MarginContainer = $SafeArea/Root/LogoMargin
@@ -49,6 +57,7 @@ const CELEBRATION_FPS := 12.0
 @onready var view = $SafeArea/Root/BoardArea/BoardView
 @onready var safe_area: MarginContainer = $SafeArea
 @onready var sfx_player: AudioStreamPlayer = $SfxPlayer
+@onready var celebration_sfx_player: AudioStreamPlayer = $CelebrationSfxPlayer
 
 @onready var win_popup: Control = $SafeArea/WinPopup
 @onready var zoom_rect = $SafeArea/WinPopup/ZoomRect
@@ -228,6 +237,7 @@ func _play_move_feedback() -> void:
 	if controller.last_capture_count() > 0:
 		sfx_player.stream = Sfx.capture()
 		Input.vibrate_handheld(30)
+		view.start_capture_wave(controller.last_landing_cell(), controller.last_captured_cells(), controller.last_captured_from())
 	elif controller.last_move_kind() == "clone":
 		sfx_player.stream = Sfx.clone_move()
 		Input.vibrate_handheld(12)
@@ -267,14 +277,10 @@ func _process(delta: float) -> void:
 		return
 	_celebration_t += delta
 	var n := _celebration_frames.size()
-	# Ping-pong through the frames (0..n-1..0..n-1...) instead of stopping at
-	# the end, so it melts down then bobs back up to whole, repeating for as
-	# long as the popup stays open. A full down-and-up cycle is 2*(n-1) frame
-	# steps (n-1 to melt, n-1 more to reform).
-	var cycle := 2 * (n - 1)
-	var step := int(_celebration_t * CELEBRATION_FPS) % cycle
-	var idx := step if step < n else cycle - step
+	var idx := mini(int(_celebration_t * CELEBRATION_FPS), n - 1)
 	celebration.texture = _celebration_frames[idx]
+	if idx == n - 1:
+		_celebrating = false  # done melting; stay frozen on the puddle frame
 
 # A short pause before the AI replies so the human's move is visibly drawn
 # first (a synchronous search would otherwise freeze the frame mid-tap).
@@ -341,6 +347,18 @@ func _start_celebration() -> void:
 	_celebration_t = 0.0
 	celebration.visible = true
 	celebration.texture = _celebration_frames[0]
+	get_tree().create_timer(CELEBRATION_SFX_DELAY).timeout.connect(_play_melt_sound)
+
+# Own player, not sfx_player -- _play_result_feedback()'s win/tie chime plays
+# on sfx_player right as celebration starts and would otherwise get cut off
+# instantly by a second .play() call on the same node. Guarded by
+# _celebrating so a Cool!/New game click during the delay doesn't play a
+# melt sound for a celebration that's already been dismissed.
+func _play_melt_sound() -> void:
+	if not _celebrating:
+		return
+	celebration_sfx_player.stream = Sfx.melt()
+	celebration_sfx_player.play()
 
 # Opens the win popup with the classic Mac "zoom rectangles" effect. The
 # popup's final size depends on its content (a tie has no banner art, a win
