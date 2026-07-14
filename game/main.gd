@@ -63,6 +63,12 @@ var _dialog_dismissed := false
 func _ready() -> void:
 	controller = BoardController.new()
 	view.controller = controller
+	# BoardView's own _ready() (which runs before ours -- Godot calls a
+	# node's _ready() only after its children's) already tried reload_colors()
+	# and bailed out since controller was still null then. Retry now that
+	# it's set, or the board would draw its grid forever with no blobs.
+	view.reload_colors()
+	view.queue_redraw()
 	view.tapped.connect(_on_tapped)
 
 	if DisplayServer.get_name() != "headless":

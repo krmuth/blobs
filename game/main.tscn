@@ -33,6 +33,7 @@ stretch_mode = 5
 
 [node name="Status" type="Label" parent="Root" unique_id=1838133967]
 layout_mode = 2
+theme_override_colors/font_color = Color(0, 0, 0, 1)
 theme_override_font_sizes/font_size = 24
 text = "Player 1 to move"
 horizontal_alignment = 1
