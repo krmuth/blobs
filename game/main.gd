@@ -1,23 +1,24 @@
-# main.gd — the hot-seat prototype root. Builds the UI in code (status bar,
-# responsive board, New Game button), wires the view to the controller, and
-# reports turn / score / winner. Under headless it self-tests and quits.
+# main.gd — the hot-seat prototype root. Node structure lives in main.tscn
+# (open it in the editor to adjust layout/sizes directly); this script only
+# wires behavior: taps, AI turns, score/status updates, sound/haptics.
+# Under headless it self-tests and quits.
 extends Control
 
 const BoardController := preload("res://board_controller.gd")
-const BoardView := preload("res://board_view.gd")
 const BlobsAI := preload("res://ai/blobs_ai.gd")
 const Sfx := preload("res://audio/sfx.gd")
-const ScoreDisplay := preload("res://score_display.gd")
 
 # AI always plays P2 when enabled; human is always P1. A dropdown for who
 # plays which side can come later — this prototype is about the AI working.
 const AI_PLAYER := 2
 
-# Players menu item ids. Mirrors the original's "Players" menu (confirmed via
-# an emulator recording: "Two Players"/"One Player", checkmark radio-style,
-# ⌘2/⌘1) fanned out to fit our difficulty tiers, which the original never
-# had: "One Player" becomes a labelled group of three difficulty items
-# instead of a submenu, keeping the same flat checkable-list interaction.
+# Players menu item ids -- must match main.tscn's PlayersMenu popup items
+# (Two Players / Easy / Medium / Hard). Mirrors the original's "Players" menu
+# (confirmed via an emulator recording: "Two Players"/"One Player", checkmark
+# radio-style, ⌘2/⌘1) fanned out to fit our difficulty tiers, which the
+# original never had: "One Player" becomes a labelled group of three
+# difficulty items instead of a submenu, keeping the same flat checkable-list
+# interaction.
 const MENU_TWO_PLAYERS := 0
 const MENU_EASY := 1
 const MENU_MEDIUM := 2
@@ -36,17 +37,19 @@ const CELEBRATION_FRAME_START := 3001
 const CELEBRATION_FRAME_END := 3018
 const CELEBRATION_FPS := 12.0
 
+@onready var status: Label = $Root/Status
+@onready var p1_score = $Root/Content/ScoresColumn/P1Score
+@onready var p2_score = $Root/Content/ScoresColumn/P2Score
+@onready var winner_banner: TextureRect = $Root/WinnerBanner
+@onready var celebration: TextureRect = $Root/Celebration
+@onready var cool_button: Button = $Root/CoolRow/CoolButton
+@onready var undo_button: Button = $Root/Controls/UndoButton
+@onready var players_menu: MenuButton = $Root/Controls/PlayersMenu
+@onready var logo: TextureRect = $Root/Logo
+@onready var view = $Root/Content/BoardArea/BoardView
+@onready var sfx_player: AudioStreamPlayer = $SfxPlayer
+
 var controller: BoardController
-var view: BoardView
-var status: Label
-var p1_score: ScoreDisplay
-var p2_score: ScoreDisplay
-var winner_banner: TextureRect
-var celebration: TextureRect
-var cool_button: Button
-var undo_button: Button
-var sfx_player: AudioStreamPlayer
-var players_menu: MenuButton
 var ai: BlobsAI
 var ai_thinking := false
 var _tex_p1_wins: Texture2D
@@ -59,144 +62,29 @@ var _dialog_dismissed := false
 
 func _ready() -> void:
 	controller = BoardController.new()
-	_build_ui()
-	_update_color_icons()
-	_refresh()
-	if DisplayServer.get_name() == "headless":
-		_headless_smoke()
-
-# Static colour swatch next to each score, matching the recording -- re-call
-# whenever colours are randomized (BoardController._randomize_colors()).
-func _update_color_icons() -> void:
-	p1_score.set_color_icon("res://assets/sprites/cicn_%d.png" % controller.p1_color_base)
-	p2_score.set_color_icon("res://assets/sprites/cicn_%d.png" % controller.p2_color_base)
-
-func _build_ui() -> void:
-	set_anchors_preset(Control.PRESET_FULL_RECT)
-
-	# The original is a plain white dialog top to bottom -- confirmed via an
-	# emulator recording -- not Godot's default dark viewport background.
-	var bg := ColorRect.new()
-	bg.color = Color(1, 1, 1)
-	bg.set_anchors_preset(Control.PRESET_FULL_RECT)
-	add_child(bg)
-
-	var root := VBoxContainer.new()
-	root.set_anchors_preset(Control.PRESET_FULL_RECT)
-	root.add_theme_constant_override("separation", 10)
-	add_child(root)
-
-	# The "Blobs! by Corey Maley" logo (confirmed via the recording to sit
-	# above the board at all times, not just in a splash/about screen).
-	var logo := TextureRect.new()
-	logo.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	logo.expand_mode = TextureRect.EXPAND_IGNORE_SIZE  # else it floors at the native 458x228 texture size
-	logo.custom_minimum_size = Vector2(0, 70)
-	logo.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	if DisplayServer.get_name() != "headless":
-		logo.texture = _load_tex("res://assets/backgrounds/pict_132.png")
-	root.add_child(logo)
-
-	status = Label.new()
-	status.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	status.add_theme_font_size_override("font_size", 24)
-	root.add_child(status)
-
-	# Board (left, dominant) + score panels stacked vertically (right) --
-	# confirmed as the original's actual layout via an emulator recording;
-	# the first attempt wrongly put both score panels in a row above the board.
-	var content := HBoxContainer.new()
-	content.add_theme_constant_override("separation", 20)
-	content.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	root.add_child(content)
-
-	var square := AspectRatioContainer.new()   # keep the board square + centred
-	square.ratio = 1.0
-	square.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	square.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	square.size_flags_stretch_ratio = 3.0  # board dominates over the score column
-	content.add_child(square)
-
-	view = BoardView.new()
 	view.controller = controller
 	view.tapped.connect(_on_tapped)
-	square.add_child(view)
-
-	var scores_col := VBoxContainer.new()
-	scores_col.alignment = BoxContainer.ALIGNMENT_CENTER
-	scores_col.add_theme_constant_override("separation", 30)
-	content.add_child(scores_col)
-
-	p1_score = ScoreDisplay.new()
-	scores_col.add_child(p1_score)
-	p2_score = ScoreDisplay.new()
-	scores_col.add_child(p2_score)
-	p1_score.set_banner("res://assets/backgrounds/pict_129.png")
-	p2_score.set_banner("res://assets/backgrounds/pict_130.png")
-
-	winner_banner = TextureRect.new()
-	winner_banner.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	winner_banner.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	winner_banner.custom_minimum_size = Vector2(0, 48)
-	winner_banner.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	winner_banner.visible = false
-	root.add_child(winner_banner)
-
-	celebration = TextureRect.new()
-	celebration.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	celebration.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	celebration.custom_minimum_size = Vector2(0, 96)
-	celebration.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	celebration.visible = false
-	root.add_child(celebration)
-
-	cool_button = Button.new()
-	cool_button.text = "Cool!"
-	cool_button.visible = false
-	cool_button.pressed.connect(_on_cool_pressed)
-	var cool_row := HBoxContainer.new()
-	cool_row.alignment = BoxContainer.ALIGNMENT_CENTER
-	cool_row.add_child(cool_button)
-	root.add_child(cool_row)
 
 	if DisplayServer.get_name() != "headless":
+		logo.texture = _load_tex("res://assets/backgrounds/pict_132.png")
+		p1_score.set_banner("res://assets/backgrounds/pict_129.png")
+		p2_score.set_banner("res://assets/backgrounds/pict_130.png")
 		_tex_p1_wins = _load_tex("res://assets/backgrounds/pict_600.png")
 		_tex_p2_wins = _load_tex("res://assets/backgrounds/pict_601.png")
 		for i in range(CELEBRATION_FRAME_START, CELEBRATION_FRAME_END + 1):
 			_celebration_frames.append(_load_tex("res://assets/sprites/cicn_%d.png" % i))
 
-	sfx_player = AudioStreamPlayer.new()
-	add_child(sfx_player)
-
-	var controls := HBoxContainer.new()
-	controls.alignment = BoxContainer.ALIGNMENT_CENTER
-	controls.add_theme_constant_override("separation", 10)
-	root.add_child(controls)
-
-	var new_game := Button.new()
-	new_game.text = "New game"
-	new_game.pressed.connect(_on_restart)
-	controls.add_child(new_game)
-
-	undo_button = Button.new()
-	undo_button.text = "Undo"
-	undo_button.disabled = true  # nothing to undo yet
+	cool_button.pressed.connect(_on_cool_pressed)
 	undo_button.pressed.connect(_on_undo)
-	controls.add_child(undo_button)
+	players_menu.get_popup().id_pressed.connect(_on_players_menu_selected)
+	# NewGameButton isn't held as a member (nothing else needs to reference
+	# it), so it's grabbed once here just to connect its signal.
+	($Root/Controls/NewGameButton as Button).pressed.connect(_on_restart)
 
-	players_menu = MenuButton.new()
-	players_menu.text = "Players"
-	var popup := players_menu.get_popup()
-	popup.add_check_item("Two Players", MENU_TWO_PLAYERS)
-	popup.set_item_accelerator(popup.get_item_index(MENU_TWO_PLAYERS), KEY_MASK_CMD_OR_CTRL | KEY_2)
-	popup.set_item_checked(popup.get_item_index(MENU_TWO_PLAYERS), true)  # default: hot-seat
-	popup.add_separator("One Player")
-	popup.add_check_item("Easy", MENU_EASY)
-	popup.add_check_item("Medium", MENU_MEDIUM)
-	popup.set_item_accelerator(popup.get_item_index(MENU_MEDIUM), KEY_MASK_CMD_OR_CTRL | KEY_1)
-	popup.add_check_item("Hard", MENU_HARD)
-	popup.id_pressed.connect(_on_players_menu_selected)
-	controls.add_child(players_menu)
+	_update_color_icons()
+	_refresh()
+	if DisplayServer.get_name() == "headless":
+		_headless_smoke()
 
 func _load_tex(path: String) -> Texture2D:
 	var img := Image.new()
@@ -204,6 +92,12 @@ func _load_tex(path: String) -> Texture2D:
 		push_error("main: could not load " + path)
 		return null
 	return ImageTexture.create_from_image(img)
+
+# Static colour swatch next to each score, matching the recording -- re-call
+# whenever colours are randomized (BoardController._randomize_colors()).
+func _update_color_icons() -> void:
+	p1_score.set_color_icon("res://assets/sprites/cicn_%d.png" % controller.p1_color_base)
+	p2_score.set_color_icon("res://assets/sprites/cicn_%d.png" % controller.p2_color_base)
 
 func _on_players_menu_selected(id: int) -> void:
 	var popup := players_menu.get_popup()

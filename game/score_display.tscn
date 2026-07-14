@@ -1,0 +1,29 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://score_display.gd" id="1_ne3gv"]
+
+[node name="ScoreDisplay" type="VBoxContainer" unique_id=1418310009]
+alignment = 1
+script = ExtResource("1_ne3gv")
+
+[node name="Banner" type="TextureRect" parent="." unique_id=396551698]
+texture_filter = 1
+custom_minimum_size = Vector2(0, 72)
+layout_mode = 2
+expand_mode = 1
+stretch_mode = 5
+
+[node name="ScoreRow" type="HBoxContainer" parent="." unique_id=19317405]
+layout_mode = 2
+theme_override_constants/separation = 10
+alignment = 1
+
+[node name="DigitsRow" type="HBoxContainer" parent="ScoreRow" unique_id=941986358]
+layout_mode = 2
+
+[node name="ColorIcon" type="TextureRect" parent="ScoreRow" unique_id=463004189]
+texture_filter = 1
+custom_minimum_size = Vector2(57.6, 57.6)
+layout_mode = 2
+expand_mode = 1
+stretch_mode = 5

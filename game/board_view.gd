@@ -25,7 +25,6 @@ var _tex_p2_frames: Array[Texture2D] = []
 var _jiggle_t := 0.0
 
 func _ready() -> void:
-	texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST   # crisp pixel art
 	resized.connect(queue_redraw)
 	reload_colors()
 
