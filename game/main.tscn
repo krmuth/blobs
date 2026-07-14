@@ -4,6 +4,9 @@
 [ext_resource type="Script" uid="uid://b4qnmcxlnf7i7" path="res://board_view.gd" id="2_o1fbn"]
 [ext_resource type="PackedScene" path="res://score_display.tscn" id="3_p5qh0"]
 [ext_resource type="Texture2D" uid="uid://oxr60av4d6xm" path="res://assets/backgrounds/pict_132.png" id="5_logo"]
+[ext_resource type="Texture2D" uid="uid://cmcymrgrex85r" path="res://assets/backgrounds/pict_129.png" id="6_p1banner"]
+[ext_resource type="Texture2D" uid="uid://d17owdpwhix3k" path="res://assets/backgrounds/pict_130.png" id="7_p2banner"]
+[ext_resource type="Theme" path="res://theme.tres" id="8_theme"]
 
 [node name="Main" type="Control" unique_id=1954105688]
 layout_mode = 3
@@ -12,6 +15,7 @@ anchor_right = 1.0
 anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
+theme = ExtResource("8_theme")
 script = ExtResource("1_s7pxs")
 
 [node name="Background" type="ColorRect" parent="." unique_id=330690145]
@@ -19,58 +23,63 @@ layout_mode = 0
 anchor_right = 1.0
 anchor_bottom = 1.0
 
-[node name="Root" type="VBoxContainer" parent="." unique_id=365370872]
+[node name="SafeArea" type="MarginContainer" parent="." unique_id=1000000001]
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
+
+[node name="Root" type="VBoxContainer" parent="SafeArea" unique_id=365370872]
+layout_mode = 2
 theme_override_constants/separation = 10
 
-[node name="Logo" type="TextureRect" parent="Root" unique_id=462781618]
+[node name="Logo" type="TextureRect" parent="SafeArea/Root" unique_id=462781618]
 texture_filter = 1
 custom_minimum_size = Vector2(0, 70)
 layout_mode = 2
 texture = ExtResource("5_logo")
+expand_mode = 1
 stretch_mode = 5
 
-[node name="Status" type="Label" parent="Root" unique_id=1838133967]
-visible = false
+[node name="Status" type="Label" parent="SafeArea/Root" unique_id=1838133967]
 layout_mode = 2
 theme_override_colors/font_color = Color(0, 0, 0, 1)
 theme_override_font_sizes/font_size = 24
 text = "Player 1 to move"
 horizontal_alignment = 1
 
-[node name="Content" type="HBoxContainer" parent="Root" unique_id=588841645]
-layout_mode = 2
-size_flags_vertical = 3
-theme_override_constants/separation = 20
-
-[node name="BoardArea" type="AspectRatioContainer" parent="Root/Content" unique_id=81174481]
+[node name="BoardArea" type="AspectRatioContainer" parent="SafeArea/Root" unique_id=81174481]
 layout_mode = 2
 size_flags_horizontal = 3
 size_flags_vertical = 3
 
-[node name="BoardView" type="Control" parent="Root/Content/BoardArea" unique_id=472377667]
+[node name="BoardView" type="Control" parent="SafeArea/Root/BoardArea" unique_id=472377667]
 texture_filter = 1
 layout_mode = 2
 script = ExtResource("2_o1fbn")
 
-[node name="ScoresColumn" type="VBoxContainer" parent="Root/Content" unique_id=1794853234]
+[node name="ScoresRow" type="HBoxContainer" parent="SafeArea/Root" unique_id=1794853234]
 layout_mode = 2
-size_flags_horizontal = 3
-theme_override_constants/separation = 30
+theme_override_constants/separation = 20
 alignment = 1
 
-[node name="P1Score" parent="Root/Content/ScoresColumn" unique_id=1418310009 instance=ExtResource("3_p5qh0")]
+[node name="P1Score" parent="SafeArea/Root/ScoresRow" unique_id=1418310009 instance=ExtResource("3_p5qh0")]
 layout_mode = 2
+size_flags_horizontal = 3
 
-[node name="P2Score" parent="Root/Content/ScoresColumn" unique_id=1356363632 instance=ExtResource("3_p5qh0")]
+[node name="Banner" parent="SafeArea/Root/ScoresRow/P1Score" index="0"]
+texture = ExtResource("6_p1banner")
+
+[node name="P2Score" parent="SafeArea/Root/ScoresRow" unique_id=1356363632 instance=ExtResource("3_p5qh0")]
 layout_mode = 2
+size_flags_horizontal = 3
 
-[node name="WinnerBanner" type="TextureRect" parent="Root" unique_id=1977637514]
+[node name="Banner" parent="SafeArea/Root/ScoresRow/P2Score" index="0"]
+texture = ExtResource("7_p2banner")
+
+[node name="WinnerBanner" type="TextureRect" parent="SafeArea/Root" unique_id=1977637514]
 visible = false
 texture_filter = 1
 custom_minimum_size = Vector2(0, 48)
@@ -78,7 +87,7 @@ layout_mode = 2
 expand_mode = 1
 stretch_mode = 5
 
-[node name="Celebration" type="TextureRect" parent="Root" unique_id=1631751859]
+[node name="Celebration" type="TextureRect" parent="SafeArea/Root" unique_id=1631751859]
 visible = false
 texture_filter = 1
 custom_minimum_size = Vector2(0, 96)
@@ -86,30 +95,30 @@ layout_mode = 2
 expand_mode = 1
 stretch_mode = 5
 
-[node name="CoolRow" type="HBoxContainer" parent="Root" unique_id=1276959219]
+[node name="CoolRow" type="HBoxContainer" parent="SafeArea/Root" unique_id=1276959219]
 layout_mode = 2
 alignment = 1
 
-[node name="CoolButton" type="Button" parent="Root/CoolRow" unique_id=733287598]
+[node name="CoolButton" type="Button" parent="SafeArea/Root/CoolRow" unique_id=733287598]
 visible = false
 layout_mode = 2
 text = "Cool!"
 
-[node name="Controls" type="HBoxContainer" parent="Root" unique_id=788170708]
+[node name="Controls" type="HBoxContainer" parent="SafeArea/Root" unique_id=788170708]
 layout_mode = 2
 theme_override_constants/separation = 10
 alignment = 1
 
-[node name="NewGameButton" type="Button" parent="Root/Controls" unique_id=2056641421]
+[node name="NewGameButton" type="Button" parent="SafeArea/Root/Controls" unique_id=2056641421]
 layout_mode = 2
 text = "New game"
 
-[node name="UndoButton" type="Button" parent="Root/Controls" unique_id=629731654]
+[node name="UndoButton" type="Button" parent="SafeArea/Root/Controls" unique_id=629731654]
 layout_mode = 2
 disabled = true
 text = "Undo"
 
-[node name="PlayersMenu" type="MenuButton" parent="Root/Controls" unique_id=1862902310]
+[node name="PlayersMenu" type="MenuButton" parent="SafeArea/Root/Controls" unique_id=1862902310]
 layout_mode = 2
 text = "Players"
 flat = false

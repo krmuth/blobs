@@ -20,3 +20,17 @@ config/features=PackedStringArray("4.7")
 ; mobile layout needs anyway.
 window/stretch/mode="canvas_items"
 window/stretch/aspect="expand"
+
+; Portrait-shaped base resolution (not just the orientation lock below) --
+; canvas_items/expand computes one uniform scale = min(window_w/base_w,
+; window_h/base_h). With a landscape base, a real portrait phone's narrow
+; width ratio dominates and silently shrinks every pixel-based size in the
+; tree (Theme touch targets included). 390x844 is a representative modern-
+; phone portrait "points" resolution -- a placeholder pending a real target
+; device, but its shape (portrait, not landscape) is what matters here.
+window/size/viewport_width=390
+window/size/viewport_height=844
+
+; No visible effect on desktop -- only a real handheld OS honors this.
+; Wired anyway rather than skipped, same as this project's haptics handling.
+window/handheld/orientation="portrait"

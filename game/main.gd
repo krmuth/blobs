@@ -37,15 +37,16 @@ const CELEBRATION_FRAME_START := 3001
 const CELEBRATION_FRAME_END := 3018
 const CELEBRATION_FPS := 12.0
 
-@onready var status: Label = $Root/Status
-@onready var p1_score = $Root/Content/ScoresColumn/P1Score
-@onready var p2_score = $Root/Content/ScoresColumn/P2Score
-@onready var winner_banner: TextureRect = $Root/WinnerBanner
-@onready var celebration: TextureRect = $Root/Celebration
-@onready var cool_button: Button = $Root/CoolRow/CoolButton
-@onready var undo_button: Button = $Root/Controls/UndoButton
-@onready var players_menu: MenuButton = $Root/Controls/PlayersMenu
-@onready var view = $Root/Content/BoardArea/BoardView
+@onready var status: Label = $SafeArea/Root/Status
+@onready var p1_score = $SafeArea/Root/ScoresRow/P1Score
+@onready var p2_score = $SafeArea/Root/ScoresRow/P2Score
+@onready var winner_banner: TextureRect = $SafeArea/Root/WinnerBanner
+@onready var celebration: TextureRect = $SafeArea/Root/Celebration
+@onready var cool_button: Button = $SafeArea/Root/CoolRow/CoolButton
+@onready var undo_button: Button = $SafeArea/Root/Controls/UndoButton
+@onready var players_menu: MenuButton = $SafeArea/Root/Controls/PlayersMenu
+@onready var view = $SafeArea/Root/BoardArea/BoardView
+@onready var safe_area: MarginContainer = $SafeArea
 @onready var sfx_player: AudioStreamPlayer = $SfxPlayer
 
 var controller: BoardController
@@ -60,6 +61,9 @@ var _was_over := false
 var _dialog_dismissed := false
 
 func _ready() -> void:
+	_apply_safe_area()
+	get_viewport().size_changed.connect(_apply_safe_area)
+
 	controller = BoardController.new()
 	view.controller = controller
 	# BoardView's own _ready() (which runs before ours -- Godot calls a
@@ -85,12 +89,47 @@ func _ready() -> void:
 	players_menu.get_popup().id_pressed.connect(_on_players_menu_selected)
 	# NewGameButton isn't held as a member (nothing else needs to reference
 	# it), so it's grabbed once here just to connect its signal.
-	($Root/Controls/NewGameButton as Button).pressed.connect(_on_restart)
+	($SafeArea/Root/Controls/NewGameButton as Button).pressed.connect(_on_restart)
 
 	_update_color_icons()
 	_refresh()
 	if DisplayServer.get_name() == "headless":
 		_headless_smoke()
+
+# Converts the platform's safe-area/cutout inset (screen pixels) into margins
+# on the SafeArea MarginContainer, so notches/status bars/home indicators
+# don't cover controls. Degrades to zero margin on desktop/headless (no
+# cutout there) -- same "wired but unverifiable without a real device" spirit
+# as Input.vibrate_handheld() above: can't be confirmed from this desktop
+# setup, only wired and documented here.
+func _apply_safe_area() -> void:
+	var l := 0
+	var t := 0
+	var r := 0
+	var b := 0
+	if DisplayServer.get_name() != "headless":
+		var win_size := DisplayServer.window_get_size()
+		if win_size.x > 0 and win_size.y > 0:
+			var win_pos := DisplayServer.window_get_position()
+			var safe := DisplayServer.get_display_safe_area()
+			if safe.size.x > 0 and safe.size.y > 0:
+				l = max(0, safe.position.x - win_pos.x)
+				t = max(0, safe.position.y - win_pos.y)
+				r = max(0, (win_pos.x + win_size.x) - (safe.position.x + safe.size.x))
+				b = max(0, (win_pos.y + win_size.y) - (safe.position.y + safe.size.y))
+				# get_display_safe_area()/window_get_size() are raw screen
+				# pixels; MarginContainer margins are canvas_items design-space
+				# units, which canvas_items/expand stretch can scale away from
+				# screen pixels 1:1 -- convert.
+				var scale: float = get_viewport().get_visible_rect().size.x / float(win_size.x)
+				l = int(l * scale)
+				t = int(t * scale)
+				r = int(r * scale)
+				b = int(b * scale)
+	safe_area.add_theme_constant_override("margin_left", l)
+	safe_area.add_theme_constant_override("margin_top", t)
+	safe_area.add_theme_constant_override("margin_right", r)
+	safe_area.add_theme_constant_override("margin_bottom", b)
 
 func _load_tex(path: String) -> Texture2D:
 	var img := Image.new()
