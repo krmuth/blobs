@@ -45,11 +45,15 @@ const CELL_BORDER_PX := 2.0
 # visible flips sometimes doubles. CAPTURE_WAVE_SLOT_SEC replicates that
 # fixed per-slot cadence pattern, but deliberately faster than the measured
 # ~67ms/slot (1/15s) -- the author felt the historically-accurate speed read
-# as sluggish next to the rest of the game's pacing (e.g. the AI's own
-# move/jiggle timing), so this is a knowing departure from the recovered
-# cadence for game feel, not a re-measurement. Tuned down twice so far
-# (1/15 -> 1/25 -> 1/45) after live feedback that it still read as slow.
-const CAPTURE_WAVE_SLOT_SEC := 1.0 / 45.0
+# as sluggish next to the rest of the game's pacing, so this is a knowing
+# departure from the recovered cadence for game feel, not a re-measurement.
+# Tuned down repeatedly (1/15 -> 1/25 -> 1/45 -> 1/90) after live feedback --
+# the last round specifically because a full 3x3 wave's fixed ~200ms total
+# (9 slots at 1/45s) could end up *longer* than the AI's own move-decision
+# pause on faster difficulty tiers (easy budgets only 50ms), so the capture
+# animation trailed awkwardly after an already-fast AI move. At 1/90s a full
+# wave is ~100ms, comfortably under even the fastest AI turn.
+const CAPTURE_WAVE_SLOT_SEC := 1.0 / 90.0
 
 signal tapped(r: int, c: int)
 
