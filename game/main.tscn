@@ -18,7 +18,7 @@ border_width_right = 2
 border_width_bottom = 2
 border_color = Color(0, 0, 0, 1)
 shadow_color = Color(0, 0, 0, 1)
-shadow_size = 8
+shadow_size = 4
 shadow_offset = Vector2(4, 4)
 
 [node name="Main" type="Control" unique_id=1954105688]

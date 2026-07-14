@@ -367,7 +367,6 @@ func _open_win_popup() -> void:
 	zoom_rect.play(window_panel.get_global_rect())
 	await zoom_rect.finished
 	window_panel.modulate.a = 1.0
-	cool_button.grab_focus()  # authentic default-button focus ring
 
 func _headless_smoke() -> void:
 	# Scene loaded under headless: exercise the wiring, then quit(0).
