@@ -37,7 +37,8 @@ const CELEBRATION_FRAME_START := 3001
 const CELEBRATION_FRAME_END := 3018
 const CELEBRATION_FPS := 12.0
 
-@onready var status: Label = $SafeArea/Root/Status
+@onready var logo: TextureRect = $SafeArea/Root/LogoMargin/Logo
+@onready var logo_margin: MarginContainer = $SafeArea/Root/LogoMargin
 @onready var p1_score = $SafeArea/Root/ScoresRow/P1Score
 @onready var p2_score = $SafeArea/Root/ScoresRow/P2Score
 @onready var winner_banner: TextureRect = $SafeArea/Root/WinnerBanner
@@ -62,7 +63,9 @@ var _dialog_dismissed := false
 
 func _ready() -> void:
 	_apply_safe_area()
+	_apply_logo_size()
 	get_viewport().size_changed.connect(_apply_safe_area)
+	get_viewport().size_changed.connect(_apply_logo_size)
 
 	controller = BoardController.new()
 	view.controller = controller
@@ -130,6 +133,26 @@ func _apply_safe_area() -> void:
 	safe_area.add_theme_constant_override("margin_top", t)
 	safe_area.add_theme_constant_override("margin_right", r)
 	safe_area.add_theme_constant_override("margin_bottom", b)
+
+# The logo should fill the available width with height following its native
+# aspect ratio -- TextureRect's EXPAND_FIT_WIDTH_PROPORTIONAL looks like the
+# built-in tool for this, but it only affects draw-time stretching, not the
+# container minimum-size negotiation, so a plain VBoxContainer gives it zero
+# height and it never appears. Computed explicitly here instead (same
+# resize-reactive pattern as _apply_safe_area()), independent of the Logo
+# node's own post-layout size to avoid a circular measure-then-layout
+# dependency: the viewport width (minus the safe-area and LogoMargin insets)
+# is known up front, so it's used directly rather than reading it back.
+func _apply_logo_size() -> void:
+	if logo.texture == null:
+		return
+	var tex_size := logo.texture.get_size()
+	if tex_size.x <= 0:
+		return
+	var w: float = get_viewport().get_visible_rect().size.x
+	w -= safe_area.get_theme_constant("margin_left") + safe_area.get_theme_constant("margin_right")
+	w -= logo_margin.get_theme_constant("margin_left") + logo_margin.get_theme_constant("margin_right")
+	logo.custom_minimum_size = Vector2(0, max(0.0, w) * (tex_size.y / tex_size.x))
 
 func _load_tex(path: String) -> Texture2D:
 	var img := Image.new()
@@ -237,8 +260,8 @@ func _process(delta: float) -> void:
 
 # A short pause before the AI replies so the human's move is visibly drawn
 # first (a synchronous search would otherwise freeze the frame mid-tap).
-# Also flips ai_thinking so _refresh() can show a "thinking" status -- on
-# Hard the search can take up to ~2s and would otherwise look like a hang.
+# Also flips ai_thinking, which _refresh() uses to keep Undo disabled while
+# a search is in flight -- on Hard the search can take up to ~2s.
 func _maybe_start_ai_turn() -> void:
 	var thinking_next := ai != null and not controller.is_over() and controller.current() == AI_PLAYER
 	if ai_thinking != thinking_next:
@@ -279,21 +302,17 @@ func _refresh() -> void:
 		var r = controller.result()
 		if r == "TIE":
 			# No period art for this: the original's SHOWWINNER skipped the tie
-			# case entirely (bug #4) so no "tie" banner was ever drawn. Text only.
+			# case entirely (bug #4) so no "tie" banner was ever drawn -- and with
+			# no status line anymore either, a tie is currently silent beyond the
+			# sfx/haptic result feedback and Cool!/New game staying available.
 			winner_banner.visible = false
-			status.text = "It's a tie!"
 		else:
 			winner_banner.texture = _tex_p1_wins if r == "P1" else _tex_p2_wins
 			winner_banner.visible = not _dialog_dismissed and winner_banner.texture != null
-			status.text = ""
 		cool_button.visible = not _dialog_dismissed
 	else:
 		winner_banner.visible = false
 		cool_button.visible = false
-		if ai_thinking:
-			status.text = "AI (P2) is thinking…"
-		else:
-			status.text = "Player %s to move" % ("1" if controller.current() == 1 else "2")
 	_was_over = over
 
 func _start_celebration() -> void:

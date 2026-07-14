@@ -35,20 +35,16 @@ grow_vertical = 2
 layout_mode = 2
 theme_override_constants/separation = 10
 
-[node name="Logo" type="TextureRect" parent="SafeArea/Root" unique_id=462781618]
+[node name="LogoMargin" type="MarginContainer" parent="SafeArea/Root" unique_id=1000000002]
+layout_mode = 2
+theme_override_constants/margin_left = 20
+
+[node name="Logo" type="TextureRect" parent="SafeArea/Root/LogoMargin" unique_id=462781618]
 texture_filter = 1
-custom_minimum_size = Vector2(0, 70)
 layout_mode = 2
 texture = ExtResource("5_logo")
 expand_mode = 1
 stretch_mode = 5
-
-[node name="Status" type="Label" parent="SafeArea/Root" unique_id=1838133967]
-layout_mode = 2
-theme_override_colors/font_color = Color(0, 0, 0, 1)
-theme_override_font_sizes/font_size = 24
-text = "Player 1 to move"
-horizontal_alignment = 1
 
 [node name="BoardArea" type="AspectRatioContainer" parent="SafeArea/Root" unique_id=81174481]
 layout_mode = 2
