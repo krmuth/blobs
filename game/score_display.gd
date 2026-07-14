@@ -32,11 +32,14 @@ func _ready() -> void:
 		for i in range(DIGIT_COUNT):
 			_digit_frames.append(_load_tex("res://assets/sprites/cicn_%d.png" % (1000 + i)))
 
+# load(), not Image.new().load() -- see board_view.gd's _load_tex() for why
+# (raw source PNGs aren't packed into an exported build; this silently
+# failed for every sprite in the Web export).
 func _load_tex(path: String) -> Texture2D:
-	var img := Image.new()
-	if img.load(path) != OK:
-		return null
-	return ImageTexture.create_from_image(img)
+	var tex := load(path) as Texture2D
+	if tex == null:
+		push_error("score_display: could not load " + path)
+	return tex
 
 # Static icon of the player's current colour (e.g. res://assets/sprites/cicn_600.png
 # for purple) -- re-call whenever colours are randomized (BoardController.restart()).

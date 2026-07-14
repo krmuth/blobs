@@ -113,12 +113,20 @@ func _process(delta: float) -> void:
 			_wave_captured.clear()
 		queue_redraw()
 
+# load(), not Image.new().load() -- the latter opens the raw source PNG file
+# directly off disk, which only exists during editor/dev runs (the project
+# folder mounted as res://). An exported build only packs the *imported*
+# texture resource, not the original source file, so Image.load() silently
+# fails at runtime in any real export (confirmed via a Web export's browser
+# console: "Error opening file 'res://assets/sprites/cicn_128.png'" for
+# every sprite, which is why the board didn't render at all) -- load() goes
+# through the standard resource/import pipeline instead, which is what
+# actually ships.
 func _load_tex(path: String) -> Texture2D:
-	var img := Image.new()
-	if img.load(path) != OK:
+	var tex := load(path) as Texture2D
+	if tex == null:
 		push_error("board_view: could not load " + path)
-		return null
-	return ImageTexture.create_from_image(img)
+	return tex
 
 func _metrics() -> Dictionary:
 	var cell: float = floor(min(size.x, size.y) / 8.0)

@@ -189,12 +189,14 @@ func _apply_logo_size() -> void:
 	var max_h: float = viewport_size.y * LOGO_MAX_HEIGHT_FRACTION
 	logo.custom_minimum_size = Vector2(0, min(natural_h, max_h))
 
+# load(), not Image.new().load() -- see board_view.gd's _load_tex() for why
+# (raw source PNGs aren't packed into an exported build; this silently
+# failed for every sprite in the Web export).
 func _load_tex(path: String) -> Texture2D:
-	var img := Image.new()
-	if img.load(path) != OK:
+	var tex := load(path) as Texture2D
+	if tex == null:
 		push_error("main: could not load " + path)
-		return null
-	return ImageTexture.create_from_image(img)
+	return tex
 
 # Static colour swatch next to each score, matching the recording -- re-call
 # whenever colours are randomized (BoardController._randomize_colors()).

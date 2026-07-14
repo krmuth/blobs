@@ -12,14 +12,25 @@ config/features=PackedStringArray("4.7")
 
 [display]
 
-; Without this, Godot letterboxes the game to its base resolution's aspect
-; ratio and pillarboxes/letterboxes with black bars in any other window size
-; (visible as black bars around the white UI in the editor's embedded Play
-; panel). "canvas_items" + "expand" makes the UI Control tree actually fill
-; whatever window/viewport size it's given, which is also what a responsive
-; mobile layout needs anyway.
+; "canvas_items" scales UI content (not just a blitted framebuffer) so Theme
+; sizes/fonts stay crisp at any window size -- still true regardless of the
+; aspect mode below.
+;
+; aspect was "expand" (fill whatever window shape is given, distorting the
+; portrait layout to match) from Phase 7 through the first Web export --
+; correct on a real phone, where the OS window already matches the device's
+; native portrait shape, so there's nothing to distort. Wrong for a desktop
+; browser tab, which is normally landscape and freely resizable: "expand"
+; stretched the whole portrait UI to fill that mismatched shape (reported
+; live as "just stretching to fill the screen, which it's not designed
+; for" -- and starved BoardArea's AspectRatioContainer of sane space in the
+; process, which is why the board itself didn't render). "keep" instead
+; uniformly scales the 390x844 canvas to fit inside the real window and
+; letterboxes/pillarboxes the rest -- a real bounding box around the game,
+; correct on both a landscape desktop tab and a portrait phone (where it's
+; a no-op, since the window already matches the base aspect).
 window/stretch/mode="canvas_items"
-window/stretch/aspect="expand"
+window/stretch/aspect="keep"
 
 ; Portrait-shaped base resolution (not just the orientation lock below) --
 ; canvas_items/expand computes one uniform scale = min(window_w/base_w,
