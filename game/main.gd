@@ -7,10 +7,21 @@ const BoardController := preload("res://board_controller.gd")
 const BoardView := preload("res://board_view.gd")
 const BlobsAI := preload("res://ai/blobs_ai.gd")
 const Sfx := preload("res://audio/sfx.gd")
+const ScoreDisplay := preload("res://score_display.gd")
 
 # AI always plays P2 when enabled; human is always P1. A dropdown for who
 # plays which side can come later — this prototype is about the AI working.
 const AI_PLAYER := 2
+
+# Players menu item ids. Mirrors the original's "Players" menu (confirmed via
+# an emulator recording: "Two Players"/"One Player", checkmark radio-style,
+# ⌘2/⌘1) fanned out to fit our difficulty tiers, which the original never
+# had: "One Player" becomes a labelled group of three difficulty items
+# instead of a submenu, keeping the same flat checkable-list interaction.
+const MENU_TWO_PLAYERS := 0
+const MENU_EASY := 1
+const MENU_MEDIUM := 2
+const MENU_HARD := 3
 
 # How long the AI's chosen blob sits selected (and jiggling) before the move
 # actually applies -- long enough to see a few jiggle cycles at JIGGLE_FPS.
@@ -28,12 +39,14 @@ const CELEBRATION_FPS := 12.0
 var controller: BoardController
 var view: BoardView
 var status: Label
+var p1_score: ScoreDisplay
+var p2_score: ScoreDisplay
 var winner_banner: TextureRect
 var celebration: TextureRect
+var cool_button: Button
 var undo_button: Button
 var sfx_player: AudioStreamPlayer
-var ai_toggle: CheckButton
-var difficulty: OptionButton
+var players_menu: MenuButton
 var ai: BlobsAI
 var ai_thinking := false
 var _tex_p1_wins: Texture2D
@@ -42,6 +55,7 @@ var _celebration_frames: Array[Texture2D] = []
 var _celebration_t := 0.0
 var _celebrating := false
 var _was_over := false
+var _dialog_dismissed := false
 
 func _ready() -> void:
 	controller = BoardController.new()
@@ -62,6 +76,18 @@ func _build_ui() -> void:
 	status.add_theme_font_size_override("font_size", 24)
 	root.add_child(status)
 
+	var scores := HBoxContainer.new()
+	scores.alignment = BoxContainer.ALIGNMENT_CENTER
+	scores.add_theme_constant_override("separation", 24)
+	root.add_child(scores)
+
+	p1_score = ScoreDisplay.new()
+	scores.add_child(p1_score)
+	p2_score = ScoreDisplay.new()
+	scores.add_child(p2_score)
+	p1_score.set_banner("res://assets/backgrounds/pict_129.png")
+	p2_score.set_banner("res://assets/backgrounds/pict_130.png")
+
 	winner_banner = TextureRect.new()
 	winner_banner.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	winner_banner.custom_minimum_size = Vector2(0, 48)
@@ -75,6 +101,15 @@ func _build_ui() -> void:
 	celebration.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	celebration.visible = false
 	root.add_child(celebration)
+
+	cool_button = Button.new()
+	cool_button.text = "Cool!"
+	cool_button.visible = false
+	cool_button.pressed.connect(_on_cool_pressed)
+	var cool_row := HBoxContainer.new()
+	cool_row.alignment = BoxContainer.ALIGNMENT_CENTER
+	cool_row.add_child(cool_button)
+	root.add_child(cool_row)
 
 	if DisplayServer.get_name() != "headless":
 		_tex_p1_wins = _load_tex("res://assets/backgrounds/pict_600.png")
@@ -112,22 +147,19 @@ func _build_ui() -> void:
 	undo_button.pressed.connect(_on_undo)
 	controls.add_child(undo_button)
 
-	ai_toggle = CheckButton.new()
-	ai_toggle.text = "vs AI (P2)"
-	ai_toggle.toggled.connect(_on_ai_toggled)
-	controls.add_child(ai_toggle)
-
-	var difficulty_label := Label.new()
-	difficulty_label.text = "Difficulty:"
-	controls.add_child(difficulty_label)
-
-	difficulty = OptionButton.new()
-	for label in ["Easy", "Medium", "Hard"]:
-		difficulty.add_item(label)
-	difficulty.selected = 1  # Medium
-	difficulty.disabled = true  # only meaningful once "vs AI" is on
-	difficulty.item_selected.connect(_on_difficulty_selected)
-	controls.add_child(difficulty)
+	players_menu = MenuButton.new()
+	players_menu.text = "Players"
+	var popup := players_menu.get_popup()
+	popup.add_check_item("Two Players", MENU_TWO_PLAYERS)
+	popup.set_item_accelerator(popup.get_item_index(MENU_TWO_PLAYERS), KEY_MASK_CMD_OR_CTRL | KEY_2)
+	popup.set_item_checked(popup.get_item_index(MENU_TWO_PLAYERS), true)  # default: hot-seat
+	popup.add_separator("One Player")
+	popup.add_check_item("Easy", MENU_EASY)
+	popup.add_check_item("Medium", MENU_MEDIUM)
+	popup.set_item_accelerator(popup.get_item_index(MENU_MEDIUM), KEY_MASK_CMD_OR_CTRL | KEY_1)
+	popup.add_check_item("Hard", MENU_HARD)
+	popup.id_pressed.connect(_on_players_menu_selected)
+	controls.add_child(players_menu)
 
 func _load_tex(path: String) -> Texture2D:
 	var img := Image.new()
@@ -136,24 +168,32 @@ func _load_tex(path: String) -> Texture2D:
 		return null
 	return ImageTexture.create_from_image(img)
 
-func _difficulty_key() -> String:
-	return ["easy", "medium", "hard"][difficulty.selected]
-
-func _on_ai_toggled(pressed: bool) -> void:
-	difficulty.disabled = not pressed
-	if pressed:
-		var t = BlobsAI.DIFFICULTIES[_difficulty_key()]
-		ai = BlobsAI.new(t.max_depth, t.budget_ms)
-		_maybe_start_ai_turn()
-	else:
+func _on_players_menu_selected(id: int) -> void:
+	var popup := players_menu.get_popup()
+	for known_id in [MENU_TWO_PLAYERS, MENU_EASY, MENU_MEDIUM, MENU_HARD]:
+		popup.set_item_checked(popup.get_item_index(known_id), known_id == id)
+	if id == MENU_TWO_PLAYERS:
 		ai = null
 		_maybe_start_ai_turn()  # clears any stale "thinking" status
+	else:
+		var key: String = {MENU_EASY: "easy", MENU_MEDIUM: "medium", MENU_HARD: "hard"}[id]
+		var t = BlobsAI.DIFFICULTIES[key]
+		if ai == null:
+			ai = BlobsAI.new(t.max_depth, t.budget_ms)
+		else:
+			ai.max_depth = t.max_depth
+			ai.budget_ms = t.budget_ms
+		_maybe_start_ai_turn()
 
-func _on_difficulty_selected(_index: int) -> void:
-	if ai != null:
-		var t = BlobsAI.DIFFICULTIES[_difficulty_key()]
-		ai.max_depth = t.max_depth
-		ai.budget_ms = t.budget_ms
+# Dismisses the win "dialog" (banner + celebration), matching the original's
+# "Cool!" button -- confirmed via an emulator recording. The board/score stay
+# as they are; a new game only starts via "New game" or the Players menu.
+func _on_cool_pressed() -> void:
+	_dialog_dismissed = true
+	winner_banner.visible = false
+	celebration.visible = false
+	_celebrating = false
+	cool_button.visible = false
 
 # The original had zero `snd` resources (CLAUDE.md) -- this is new audio,
 # synthesized at runtime (audio/sfx.gd), not decoded/reused period content.
@@ -201,7 +241,9 @@ func _on_restart() -> void:
 	view.reload_colors()
 	_celebrating = false
 	_was_over = false
+	_dialog_dismissed = false
 	celebration.visible = false
+	cool_button.visible = false
 	view.queue_redraw()
 	_refresh()
 	_maybe_start_ai_turn()
@@ -249,27 +291,32 @@ func _commit_ai_move() -> void:
 func _refresh() -> void:
 	undo_button.disabled = ai_thinking or not controller.can_undo()
 	var c := controller.counts()
+	p1_score.set_score(c[0])
+	p2_score.set_score(c[1])
 	var over := controller.is_over()
 	if over:
+		if not _was_over:
+			_dialog_dismissed = false
+			_play_result_feedback()
+			_start_celebration()
 		var r = controller.result()
 		if r == "TIE":
 			# No period art for this: the original's SHOWWINNER skipped the tie
 			# case entirely (bug #4) so no "tie" banner was ever drawn. Text only.
 			winner_banner.visible = false
-			status.text = "It's a tie!   %d – %d" % [c[0], c[1]]
+			status.text = "It's a tie!"
 		else:
 			winner_banner.texture = _tex_p1_wins if r == "P1" else _tex_p2_wins
-			winner_banner.visible = winner_banner.texture != null
-			status.text = "%d – %d" % [c[0], c[1]]
-		if not _was_over:
-			_play_result_feedback()
-			_start_celebration()
+			winner_banner.visible = not _dialog_dismissed and winner_banner.texture != null
+			status.text = ""
+		cool_button.visible = not _dialog_dismissed
 	else:
 		winner_banner.visible = false
+		cool_button.visible = false
 		if ai_thinking:
-			status.text = "AI (P2) is thinking…   %d – %d" % [c[0], c[1]]
+			status.text = "AI (P2) is thinking…"
 		else:
-			status.text = "Player %s to move   %d – %d" % ["1" if controller.current() == 1 else "2", c[0], c[1]]
+			status.text = "Player %s to move" % ("1" if controller.current() == 1 else "2")
 	_was_over = over
 
 func _start_celebration() -> void:
