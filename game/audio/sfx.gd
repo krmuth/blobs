@@ -84,7 +84,7 @@ static func jump_move() -> AudioStreamWAV:
 	return _make_stream(_tone(440.0, 0.05, 0.4, "sine") + _tone(660.0, 0.07, 0.4, "sine"))
 
 static func capture() -> AudioStreamWAV:
-	return _make_stream(_tone(220.0, 0.1, 0.5, "square"))
+	return _make_stream(_tone(220.0, 0.1, 0.3, "square"))
 
 static func win() -> AudioStreamWAV:
 	var bytes := PackedByteArray()
